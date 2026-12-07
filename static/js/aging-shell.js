@@ -1,7 +1,7 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
   const nativeFetch = window.fetch.bind(window);
-  const isAdmin = Boolean(document.querySelector('#dataOpsHost'));
+  const isAdmin = Boolean(document.querySelector('#clearAllDataBtn'));
   let toastTimer = null;
   let authRedirectPending = false;
 
@@ -138,7 +138,6 @@
 
   applySidebarPreference();
   syncThemeButton();
-  verifyAdminSession();
 
   $('#sidebarToggle')?.addEventListener('click', toggleSidebar);
   $('#mobileSidebarBtn')?.addEventListener('click', () => document.body.classList.add('sidebar-mobile-open'));
@@ -158,7 +157,7 @@
     if (label) label.textContent = 'Generating Deck…';
     toast('Generating the executive PowerPoint deck…');
     try {
-      const response = await appFetch('/admin/export/pptx');
+      const response = await appFetch('/api/export/pptx');
       if (!response.ok) {
         let data = {};
         try { data = await response.json(); } catch (_) {}

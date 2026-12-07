@@ -22,12 +22,6 @@ def _is_admin() -> bool:
     return bool(session.get("is_admin"))
 
 
-def _require_admin():
-    if not _is_admin():
-        flash("Admin access is required to import the consolidated SCM workbook.", "error")
-        return redirect(url_for("login"))
-    return None
-
 
 def _fmt_qty(v):
     try:
@@ -293,9 +287,6 @@ def units():
 @aging_bp.route("/import", methods=["GET", "POST"])
 def import_data():
     """Legacy URL retained only to open the unified system import dialog."""
-    denied = _require_admin()
-    if denied:
-        return denied
     flash("Motorcycle Aging now refreshes from the same consolidated workbook as the SCM dashboard.", "success")
     return redirect("/?open_import=1")
 
@@ -386,8 +377,5 @@ def export_xlsx():
 @aging_bp.get("/download-template")
 def download_template():
     """Backward-compatible link: the consolidated workbook is now the only import source."""
-    denied = _require_admin()
-    if denied:
-        return denied
     flash("A separate Aging template is no longer required. Use the consolidated SCM workbook.", "success")
     return redirect("/?open_import=1")

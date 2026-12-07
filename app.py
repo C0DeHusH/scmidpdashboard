@@ -33,7 +33,7 @@ from dashboard.cloud_state import VercelBlobState
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
 DATA_FILE = BASE / "data" / "MC_Dashboard_IMPORT.xlsx"
-APP_VERSION = "2.49.5"
+APP_VERSION = "2.49.6"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -637,9 +637,12 @@ def api_management():
     ))
 
 
-@app.post("/admin/management/allocations")
-@admin_required
+@app.post("/api/management/allocations")
+@app.post("/admin/management/allocations")  # Compatibility with older clients.
 def admin_management_allocations():
+    # Direct planning is available to visitors of the trusted dashboard.
+    if request.headers.get("Sec-Fetch-Site", "").lower() in {"cross-site", "same-site"}:
+        return jsonify({"error": "Save the order plan from the dashboard itself."}), 403
     storage_error = _persistent_storage_error()
     if storage_error:
         return storage_error
@@ -890,8 +893,8 @@ def _management_print_html(data: dict) -> str:
     )
 
 
-@app.post("/admin/export/management")
-@admin_required
+@app.post("/api/export/management")
+@app.post("/admin/export/management")  # Compatibility with older clients.
 def admin_export_management():
     try:
         data = _prepare_management_output(_json_payload())
@@ -903,8 +906,8 @@ def admin_export_management():
     return _send_bytes(xlsx, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
-@app.post("/admin/print/management")
-@admin_required
+@app.post("/api/print/management")
+@app.post("/admin/print/management")  # Compatibility with older clients.
 def admin_print_management():
     try:
         data = _prepare_management_output(_json_payload())
@@ -1232,8 +1235,8 @@ def unified_import():
         _safe_unlink(aging_cloud_snapshot)
 
 
-@app.get("/admin/export/pptx")
-@admin_required
+@app.get("/api/export/pptx")
+@app.get("/admin/export/pptx")  # Compatibility with older clients.
 def admin_export_pptx():
     # v2.18 PowerPoint export is a branded KPI review deck: YTD, Weekly,
     # All-Area Performance, Branch rankings and per-Branch A/B/C model details.
@@ -1354,8 +1357,8 @@ def _branch_request_print_html(branch: str, area: str, items: list) -> str:
     )
 
 
-@app.post("/admin/export/request")
-@admin_required
+@app.post("/api/export/request")
+@app.post("/admin/export/request")  # Compatibility with older clients.
 def admin_export_request():
     try:
         branch, area, verified = _prepare_branch_request_output(_json_payload())
@@ -1368,8 +1371,8 @@ def admin_export_request():
     return _send_bytes(xlsx, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
-@app.post("/admin/print/request")
-@admin_required
+@app.post("/api/print/request")
+@app.post("/admin/print/request")  # Compatibility with older clients.
 def admin_print_request():
     try:
         branch, area, verified = _prepare_branch_request_output(_json_payload())
@@ -1658,7 +1661,7 @@ def health():
     warnings = []
 
     if IS_VERCEL and not SERVERLESS_SESSION_READY:
-        blocking_issues.append("stable-admin-session-secret-missing")
+        warnings.append("stable-admin-session-secret-missing")
 
     if IS_VERCEL and cloud_state.durable_required and not storage_status.enabled:
         blocking_issues.append("strict-durable-storage-not-connected")

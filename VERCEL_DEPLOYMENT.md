@@ -1,8 +1,8 @@
-# Vercel Deployment Checklist — SCM IDP Dashboard v2.46.7
+# Vercel Deployment Checklist — SCM IDP Dashboard v2.49.6
 
-## 1. Configure stable Admin authentication (not needed for Data Import)
+## 1. Configure stable Admin authentication (needed only for protected reset)
 
-Version 2.49.5 permits direct imports without an Admin session. Restrict access to this dashboard using trusted network or upstream access controls, because visitors can replace shared data. Admin authentication remains applicable to other protected operations.
+Version 2.49.6 permits direct import, planning edits and saves, Branch Request exports and Executive deck exports without an Admin session. Restrict access using a trusted network or upstream access controls, because visitors can replace shared data, change shared plans and export reports. Admin authentication remains required for Clear All Data.
 
 Open **Vercel → Project → Settings → Environment Variables**.
 

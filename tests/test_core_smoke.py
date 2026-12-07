@@ -312,8 +312,8 @@ class DashboardCoreSmokeTests(unittest.TestCase):
         self.assertIn('session.permanent = True', app_source)
         self.assertIn("credentials:'same-origin'", js)
         self.assertIn("verifyAdminSession()", js)
-        self.assertIn("/admin/export/management", js)
-        self.assertIn("/admin/export/request", js)
+        self.assertIn("/api/export/management", js)
+        self.assertIn("/api/export/request", js)
         self.assertNotIn("/admin/delivery/plan", js)
         self.assertNotIn("window.location=`/admin/export/delivery", js)
         self.assertIn("credentials: 'same-origin'", aging_js)
@@ -740,7 +740,10 @@ class DashboardCoreSmokeTests(unittest.TestCase):
         self.assertIn("$('#areaFilter').onchange=e=>selectArea(e.target.value)", js)
         self.assertIn("$('#branchFilter').onchange=async e=>{try{const d=await fetchJson('/api/branch", js)
         self.assertIn(".forEach(sel=>$(sel).onchange=loadStatusSummary)", js)
-        self.assertIn(".forEach(sel=>$(sel).onchange=loadManagement)", js)
+        # v2.49.4 routes Management changes through the multi-select filter helper.
+        self.assertIn("['#managementBrandFilter','#managementClassFilter','#managementStatusFilter'].forEach(sel=>$(sel).onchange=()=>{", js)
+        self.assertIn("modelCombos.get('managementModelFilter')?.close();managementFiltersChanged()", js)
+        self.assertIn("else loadManagement()", js)
         self.assertNotIn("$('#deliveryDayFilter')", js)
         # Page navigation remains reserved for explicit actions such as logout/clear-data, not filtering.
         self.assertNotIn("location.reload()", js[js.index("$('#periodFilter').onchange"):js.index("const clearDataModal")])

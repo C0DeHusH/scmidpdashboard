@@ -53,9 +53,8 @@
     <div class="mt-5 border-t border-slate-800 pt-4">
       <div class="sidebar-section-label">Display &amp; Access</div>
       <button id="themeBtn" type="button" class="sidebar-action" title="Toggle dark / light mode"><span class="sidebar-icon" id="themeIcon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span><span id="themeLabel" class="sidebar-label">Light Mode</span></button>
-      {% if role == 'admin' %}
       <div id="dataOpsHost" class="sidebar-dataops-host">
-        <button id="dataOpsTrigger" type="button" class="sidebar-action sidebar-dataops-trigger" title="Data Import, Export Deck and Clear Data" aria-haspopup="true" aria-expanded="false" aria-controls="dataOpsPanel">
+        <button id="dataOpsTrigger" type="button" class="sidebar-action sidebar-dataops-trigger" title="Data Import and Export Deck{% if role == 'admin' %}, Clear Data{% endif %}" aria-haspopup="true" aria-expanded="false" aria-controls="dataOpsPanel">
           <span class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M8 7v10"/></svg></span>
           <span class="sidebar-label">Data Operations</span>
           <span class="sidebar-dataops-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
@@ -70,17 +69,19 @@
               <span class="sidebar-subicon"><svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></span>
               <span class="sidebar-label"><b>Export Deck</b><small>Generate report-ready PPTX</small></span>
             </button>
+            {% if role == 'admin' %}
             <div class="sidebar-dataops-separator" aria-hidden="true"></div>
             <button id="clearAllDataBtn" type="button" class="sidebar-subaction danger" role="menuitem" title="Clear all SCM and Motorcycle Aging data">
               <span class="sidebar-subicon"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></span>
               <span class="sidebar-label"><b>Clear Data</b><small>Total system reset</small></span>
             </button>
+            {% endif %}
           </div>
         </div>
       </div>
+      {% if role == 'admin' %}
       <form action="/logout" method="post"><button class="sidebar-action" type="submit" title="Logout Admin"><span class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="sidebar-label">Logout Admin</span></button></form>
       {% else %}
-      <button type="button" class="sidebar-action" data-open-unified-import title="Import consolidated SCM + Aging workbook"><span class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span><span class="sidebar-label">Data Import</span></button>
       <a href="/login" class="sidebar-action" title="Admin Login"><span class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M14 7l-5 5 5 5M9 12h12"/><path d="M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/></svg></span><span class="sidebar-label">Admin Login</span></a>
       {% endif %}
     </div>
@@ -147,7 +148,7 @@
 </div>
 
 <div id="agingToast" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-4 right-4 z-[120] hidden max-w-sm rounded-xl border px-4 py-3 text-sm shadow-2xl"></div>
-<script src="{{ url_for('static', filename='js/aging-shell.js') }}?v=2476"></script>
+<script src="{{ url_for('static', filename='js/aging-shell.js') }}?v=2496"></script>
 <script src="{{ url_for('static', filename='js/sidebar-data-ops.js') }}?v=2471"></script>
 <script src="{{ url_for('static', filename='js/unified-import.js') }}?v=2495"></script>
 <script src="{{ url_for('static', filename='aging/js/app.js') }}?v=2485"></script>

@@ -27,8 +27,8 @@ for path in ('/', '/aging/'):
     assert b'id="clearAllDataBtn"' not in r.data
 assert c.get('/api/session').json['role'] == 'guest'
 assert c.post('/admin/clear-data', json={'confirmation':'CLEAR DATA'}).status_code == 401
-assert c.post('/admin/management/allocations', json={}).status_code == 401
-assert c.get('/admin/export/pptx').status_code == 401
+assert c.post('/api/management/allocations', json={}).status_code == 200
+assert c.post('/api/export/request', json={}).status_code == 400
 assert c.post('/api/import', headers={'Sec-Fetch-Site':'cross-site'}).status_code == 403
 with app.DATA_FILE.open('rb') as f:
     r = c.post('/api/import', data={'file': (f, 'test.xlsx')}, content_type='multipart/form-data')
