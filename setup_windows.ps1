@@ -5,12 +5,16 @@ function Quote-DotEnv([string]$Value) {
     return "'" + ($Value -replace "'", "\\'") + "'"
 }
 
-Write-Host "SCM IDP Dashboard v2.46.1 - Professional Audit + Reliability Setup" -ForegroundColor Cyan
+Write-Host "SCM IDP Dashboard v2.49.5 - Direct Import Setup" -ForegroundColor Cyan
 Write-Host "No Supabase account or key is required." -ForegroundColor DarkGray
 Write-Host ""
 
-$adminPassword = Read-Host "Choose SCM Admin password"
-if ([string]::IsNullOrWhiteSpace($adminPassword)) { throw "SCM Admin password is required." }
+$adminPassword = Read-Host "Choose an optional Admin password for protected actions (press Enter to auto-generate)"
+if ([string]::IsNullOrWhiteSpace($adminPassword)) {
+    $adminPassword = python -c "import secrets; print(secrets.token_urlsafe(18))"
+    if ([string]::IsNullOrWhiteSpace($adminPassword)) { throw "Unable to generate Admin password." }
+    Write-Host "Generated Admin password is saved in .env; Data Import does not require it."
+}
 
 $secret = python -c "import secrets; print(secrets.token_hex(32))"
 if ([string]::IsNullOrWhiteSpace($secret)) { throw "Unable to generate SCM_SECRET_KEY. Verify Python is installed." }

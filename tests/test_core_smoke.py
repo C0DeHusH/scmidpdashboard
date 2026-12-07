@@ -221,11 +221,10 @@ class DashboardCoreSmokeTests(unittest.TestCase):
         self.assertEqual(series["labels"][-2:], ["Sep 21, 2026", "Oct 31, 2026"])
         self.assertEqual(series["values"][-2:], [30.0, 40.0])
 
-        # The supplied v2.46.9 baseline contains a newly-added YTD text-date
-        # column. It must be visible instead of stopping at August.
+        # The supplied v2.49.5 baseline includes all 11 monthly periods through November.
         bundled = DashboardStore(WORKBOOK)
         for payload in bundled.kpis.values():
-            self.assertEqual(payload["ytd"]["labels"][-1], "Sep 21, 2026")
+            self.assertEqual(payload["ytd"]["labels"][-1], "Nov 30, 2026")
             self.assertGreaterEqual(len(payload["ytd"]["labels"]), 9)
 
     def test_delivery_state_round_trip(self):
@@ -682,7 +681,7 @@ class DashboardCoreSmokeTests(unittest.TestCase):
         self.assertIn("longPeriodLabel(d.labels[d.labels.length-1])", js)
         bundled = DashboardStore(WORKBOOK)
         latest = next(iter(bundled.kpis.values()))["ytd"]["labels"][-1]
-        self.assertEqual(latest, "Sep 21, 2026")
+        self.assertEqual(latest, "Nov 30, 2026")
 
     def test_v2474_theme_readability_guard_is_loaded_everywhere(self):
         guard = (ROOT / "static" / "css" / "v2474-theme-readability.css").read_text(encoding="utf-8")

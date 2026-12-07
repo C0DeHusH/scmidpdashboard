@@ -1,3 +1,10 @@
+# Version 2.49.5 — Direct consolidated workbook import
+
+- Data Import is available immediately on the main dashboard and Motorcycle Aging, without an Admin login. Select the `.xlsx` workbook and click Import All Data.
+- The December 7, 2026 workbook (`MC Dashbord IMPORT(8).xlsx`) is included as the bundled baseline and initial saved import; the Aging seed is synchronized to that workbook. The existing five-sheet import contract is unchanged. Source dates are retained: Raw/Reorder titles show December 7, 2026; KPI series end November 30, 2026; Aging auto-detects November 21, 2026 from the latest incoming/created date.
+- Import validation, rollback, and optional cloud persistence remain in place. A successful import replaces the shared data and resets saved Management planning edits, as in earlier versions. Existing remote cloud data may take precedence on deployment; use Data Import to refresh it.
+- Admin access is still required for Clear Data, protected exports and planning changes. **Security:** Anyone who can reach this application can replace the shared data through Data Import. Deploy behind a trusted internal network, VPN or upstream access protection; the browser cross-site check is not authentication.
+
 # Version 2.49.4 — Management model multi-select
 
 Search and select multiple model names, remove selected chips individually, or clear/reset filters. Model selections are combined with OR; Brand, Class and Stock Status remain independent AND filters. Excel and print output retain the selected scope.

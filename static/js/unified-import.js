@@ -7,13 +7,6 @@
   const progress=$('#unifiedImportProgressBar'),pct=$('#unifiedImportProgressPct'),progressLabel=$('#unifiedImportProgressLabel'),stage=$('#unifiedImportStage'),result=$('#unifiedImportResult');
   let file=null,busy=false,phaseTimer=null;
 
-  const adminLoginUrl=()=>{const next=window.location.pathname+window.location.search+window.location.hash;return `/login?next=${encodeURIComponent(next)}`};
-  const redirectToLogin=message=>{
-    setProgress(100,'Admin session needs to be refreshed',message||'Please sign in again to continue.');
-    result.hidden=false;result.className='unified-import-result is-error';result.innerHTML=`<b>Admin sign-in required.</b><span>${escapeHtml(message||'Please sign in again to continue.')}</span>`;
-    window.setTimeout(()=>window.location.assign(adminLoginUrl()),700);
-  };
-
   const parseXhrResponse=xhr=>{
     const raw=String(xhr.responseText||'').trim();
     if(!raw)return {};
@@ -66,7 +59,7 @@
     busy=true;submit.disabled=true;submit.textContent='Importing…';result.hidden=true;drop.classList.remove('is-error');
     setProgress(10,'Uploading workbook','Sending one consolidated source to the control tower…');
     const fd=new FormData();fd.append('file',file);
-    const xhr=new XMLHttpRequest();xhr.open('POST','/admin/import',true);xhr.withCredentials=true;xhr.timeout=210000;
+    const xhr=new XMLHttpRequest();xhr.open('POST','/api/import',true);xhr.withCredentials=true;xhr.timeout=210000;
     xhr.upload.onprogress=e=>{if(e.lengthComputable){const uploadPct=Math.min(34,10+(e.loaded/e.total)*24);setProgress(uploadPct,'Uploading workbook','Secure upload in progress…')}};
     xhr.upload.onload=()=>{
       let synthetic=36;setProgress(synthetic,'Validating workbook','Checking workbook structure before any live data is changed…');
@@ -75,7 +68,6 @@
     xhr.onload=()=>{
       if(phaseTimer)clearInterval(phaseTimer);phaseTimer=null;
       const data=parseXhrResponse(xhr);
-      if((xhr.status===401||xhr.status===403)&&(data.reauth_required||String(data.error||'').toLowerCase().includes('admin'))){busy=false;redirectToLogin(data.error);return}
       if(xhr.status<200||xhr.status>=300){
         busy=false;submit.disabled=false;submit.textContent='Try Again';drop.classList.add('is-error');
         const detail=errorDetail(data);

@@ -33,7 +33,7 @@ from dashboard.cloud_state import VercelBlobState
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
 DATA_FILE = BASE / "data" / "MC_Dashboard_IMPORT.xlsx"
-APP_VERSION = "2.49.3"
+APP_VERSION = "2.49.5"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -946,9 +946,9 @@ def api_model():
     return jsonify(item)
 
 
-@app.post("/admin/import")
-@admin_required
-def admin_import():
+@app.post("/api/import")
+@app.post("/admin/import")  # Compatibility for previously cached clients.
+def unified_import():
     """Transactionally refresh SCM, Management and Aging from one workbook.
 
     v2.46.9 makes deployment storage provider-independent. The workbook is
@@ -975,6 +975,11 @@ def admin_import():
             "reference": reference,
             "previous_data_active": True,
         }), status
+
+    # Direct import is deliberately available without an Admin session. Reject
+    # cross-site browser submissions; this is not an authentication mechanism.
+    if request.headers.get("Sec-Fetch-Site", "").lower() in {"cross-site", "same-site"}:
+        return fail("Import must be submitted from the dashboard itself.", 403)
 
     try:
         # Only strict deployments block on missing external persistence. Normal
