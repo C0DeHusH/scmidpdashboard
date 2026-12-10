@@ -42,7 +42,7 @@
   }
 
   async function fetchPartial(url,controller){
-    const response=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'X-SCM-Partial':'1'},signal:controller.signal});
+    const response=await fetch(url,{cache:'no-store',headers:{'X-SCM-Partial':'1'},signal:controller.signal});
     let data={};
     try{data=await response.json()}catch(_){ }
     if(!response.ok)throw new Error(data.error||`Unable to refresh view (${response.status}).`);
@@ -94,7 +94,7 @@
     }
     const hero=$('#workspaceHeroMeta');
     if(hero){
-      hero.innerHTML=`<span class="workspace-chip"><span class="workspace-chip-dot"></span>Local Control Tower</span><span class="workspace-chip">As of · <strong>${escapeHtml(data.as_of||'—')}</strong></span><span class="workspace-chip">Basis · <strong>${data.basis==='company'?'Company':'Branch'}</strong></span><span class="workspace-chip">Access · <strong>${escapeHtml(document.body.dataset.role||'')}</strong></span>`;
+      hero.innerHTML=`<span class="workspace-chip"><span class="workspace-chip-dot"></span>Local Control Tower</span><span class="workspace-chip">As of · <strong>${escapeHtml(data.as_of||'—')}</strong></span><span class="workspace-chip">Basis · <strong>${data.basis==='company'?'Company':'Branch'}</strong></span>`;
     }
   }
 

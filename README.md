@@ -1,24 +1,13 @@
-# Version 2.49.7 — Admin authentication and Branch Request DOI corrections
+# SCM IDP Control Tower v2.49.8 — Direct Access
 
-- Direct operational access is preserved from v2.49.6. Clear All Data remains Admin-only; Delivery Plan remains retired. Use upstream access protection or a trusted company network because imports, planning changes and exports are intentionally available to guests.
-- Admin sign-in requires `SCM_ADMIN_PASSWORD`; the former `admin123` fallback is disabled. Vercel also requires a dedicated random `SCM_SECRET_KEY` of at least 32 characters. Existing signed-in sessions require one fresh login after upgrade. Local first-time setup generates the credentials when requested; existing deployments should update `.env` or environment variables without deleting data.
-- Login and logout use session-bound CSRF protection; protected Admin writes require `X-CSRF-Token`. Unsafe cross-site browser requests are rejected. Session checks are shared with Motorcycle Aging. Failed logins are throttled per process (8 attempts in 60 seconds); production deployments should also use distributed upstream throttling.
-- Branch Request calculations use full imported ADS precision and consistent ceiling rounding for preview, request list, Excel and print. When imported ADS is invalid or non-positive but 90-day unit sales are positive, ADS is estimated as sales / 90 and the UI labels it. Zero-sales models display N/A rather than a fictitious number of days. Request quantity must be a positive whole unit count when added/exported.
-- See `AUDIT_v2.49.7.md` for workbook findings, file-level changes and verification limitations.
+- All application-level login, logout, guest/admin roles, session cookies, credential prompts and access badges are removed. Open the dashboard directly. Old operational `/admin/` URLs are compatibility aliases only, not protected routes; `/login`, `/logout` and `/api/session` no longer exist.
+- Data Import, Management planning, Branch Request, deck exports, Motorcycle Aging, and Clear Data are directly available. Clear Data requires typing `CLEAR DATA`. Delivery Plan remains retired.
+- **Private-network use only:** anyone who can reach the service can view, modify, import, export and delete shared data. Typed confirmation and cross-site browser checks prevent accidental or some cross-origin submissions; they are not access control. Use localhost, an internal network with firewall restrictions, or a private VPN. Do not expose this build on a public URL.
+- Windows setup no longer prompts for credentials. Existing `.env` files and saved data are preserved. Application password and signing-key environment variables are ignored; storage provider credentials are still required if using persistent cloud storage.
+- Initial load no longer fetches hidden Management/Simulator data. Those modules load on first opening and retain state; management loading clears on failure. Card animation layout work is batched. The previous DOI fixes are retained, including full ADS precision, 90-day sales fallback, and N/A for zero sales.
+- Use `/health` to confirm version `2.49.8` after deploying. See `AUDIT_v2.49.8.md` for validation results and limitations.
 
-# Version 2.49.6 — Direct operational access
-
-- All active tabs can be used without an Admin session. Branch Request Simulator: add/remove requests, select output branch, and export Excel (existing print endpoint also open). Management Order Plan: edit desktop/mobile planning fields, save shared plans, export Excel (existing print endpoint also open). Executive deck export and legacy Aging import links are also open. Unified Import remains open.
-- Clear All Data remains Admin-only; the retired Delivery Plan remains disabled. Existing `/admin/` operational routes are retained as compatibility aliases of the new `/api/` routes. Guest access does not grant Admin status.
-- **Security:** Anyone able to access the application can import shared data, change shared planning values (including costs, quantities and remarks), and export operational reports. Use a trusted company network, VPN or upstream authentication. Cross-site browser checks on import and plan save are not authentication.
-- Existing workbook, Aging database, calculations and deployment storage behavior are retained.
-
-# Version 2.49.5 — Direct consolidated workbook import
-
-- Data Import is available immediately on the main dashboard and Motorcycle Aging, without an Admin login. Select the `.xlsx` workbook and click Import All Data.
-- The December 7, 2026 workbook (`MC Dashbord IMPORT(8).xlsx`) is included as the bundled baseline and initial saved import; the Aging seed is synchronized to that workbook. The existing five-sheet import contract is unchanged. Source dates are retained: Raw/Reorder titles show December 7, 2026; KPI series end November 30, 2026; Aging auto-detects November 21, 2026 from the latest incoming/created date.
-- Import validation, rollback, and optional cloud persistence remain in place. A successful import replaces the shared data and resets saved Management planning edits, as in earlier versions. Existing remote cloud data may take precedence on deployment; use Data Import to refresh it.
-- In v2.49.5 Admin access was still required for Clear Data, protected exports and planning changes (superseded by v2.49.6). **Security:** Anyone who can reach this application can replace the shared data through Data Import. Deploy behind a trusted internal network, VPN or upstream access protection; the browser cross-site check is not authentication.
+## Historical feature notes (v2.49.4 and earlier)
 
 # Version 2.49.4 — Management model multi-select
 
@@ -198,7 +187,7 @@ powershell -ExecutionPolicy Bypass -File .\setup_windows.ps1
 run_windows.bat
 ```
 
-See `SCM_LOCAL_SETUP_GUIDE.md` for the full setup and unified-import guide.
+Run `run_windows.bat` to install missing dependencies and start the local application.
 
 
 ## v2.45 update
@@ -207,7 +196,7 @@ Sidebar actions are consolidated under **Data Operations**. The PowerPoint expor
 
 ## GitHub + Render deployment
 
-This repository includes a production `render.yaml` configured for Gunicorn, `/health`, and a persistent local-data disk. See `RENDER_DEPLOYMENT.md` before deploying. Because this no-Supabase edition stores runtime state locally, a Render persistent disk is required for durable imports and Aging/Delivery/Management state.
+This repository includes a production `render.yaml` configured for Gunicorn, `/health`, and a persistent local-data disk. Keep the service on a private network. Because this no-Supabase edition stores runtime state locally, a Render persistent disk is required for durable imports and Aging/Delivery/Management state.
 
 
 ## v2.46.0 navigation reliability
@@ -215,7 +204,7 @@ Data Operations is now an in-sidebar accordion. Hover on desktop or tap/click on
 
 ## v2.46.0 verification
 
-Run the dependency-free core smoke suite after code changes:
+Run the core smoke suite after installing requirements after code changes:
 
 ```bash
 python -m unittest discover -s tests -v
@@ -228,8 +217,3 @@ The consolidated workbook import now uses a staged transaction: workbook signatu
 
 See `RELEASE_NOTES_v2.46.3.md` for details.
 
-## v2.46.2 Admin access reliability
-
-The local Admin session no longer uses Flask's generic `session` cookie. The dashboard now uses `scm_idp_admin`, which prevents other local Flask applications from overwriting SCM authentication on the same hostname. A per-user signing key also survives version-folder upgrades, protected browser requests explicitly send same-origin credentials, and stale Admin pages redirect to `/login` instead of showing misleading authorization failures.
-
-See `RELEASE_NOTES_v2.46.2.md` for the full fix.

@@ -59,7 +59,7 @@
     busy=true;submit.disabled=true;submit.textContent='Importing…';result.hidden=true;drop.classList.remove('is-error');
     setProgress(10,'Uploading workbook','Sending one consolidated source to the control tower…');
     const fd=new FormData();fd.append('file',file);
-    const xhr=new XMLHttpRequest();xhr.open('POST','/api/import',true);xhr.withCredentials=true;xhr.timeout=210000;
+    const xhr=new XMLHttpRequest();xhr.open('POST','/api/import',true);xhr.timeout=210000;
     xhr.upload.onprogress=e=>{if(e.lengthComputable){const uploadPct=Math.min(34,10+(e.loaded/e.total)*24);setProgress(uploadPct,'Uploading workbook','Secure upload in progress…')}};
     xhr.upload.onload=()=>{
       let synthetic=36;setProgress(synthetic,'Validating workbook','Checking workbook structure before any live data is changed…');

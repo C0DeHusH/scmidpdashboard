@@ -6,9 +6,8 @@ import os
 from datetime import date, datetime
 from pathlib import Path
 
-from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, Response, jsonify, redirect, render_template, request, send_file, url_for
 
-from dashboard.auth import is_admin
 from .analytics import filtered_dataset, summarize, normalize_filters
 from .db import connect, init_db
 from .exporter import build_aging_report_xlsx, build_aging_source_format_xlsx
@@ -17,11 +16,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 STATE_ROOT = Path(os.environ.get("SCM_DATA_DIR", str(PROJECT_ROOT / "uploads")))
 aging_bp = Blueprint("aging", __name__, url_prefix="/aging")
 init_db()
-
-
-def _is_admin() -> bool:
-    return is_admin()
-
 
 
 def _fmt_qty(v):
@@ -230,7 +224,6 @@ def _dashboard_context() -> dict:
         "summary": summary,
         "latest_import": latest_import,
         "aging_chart_data": _aging_chart_data(summary),
-        "role": "admin" if _is_admin() else "guest",
     }
 
 
@@ -271,7 +264,6 @@ def unit_trace_partial():
     ctx = {
         **view,
         **unit,
-        "role": "admin" if _is_admin() else "guest",
     }
     return jsonify({
         "html": render_template("aging/_unit_trace.html", **ctx),
@@ -288,7 +280,6 @@ def units():
 @aging_bp.route("/import", methods=["GET", "POST"])
 def import_data():
     """Legacy URL retained only to open the unified system import dialog."""
-    flash("Motorcycle Aging now refreshes from the same consolidated workbook as the SCM dashboard.", "success")
     return redirect("/?open_import=1")
 
 
@@ -378,5 +369,4 @@ def export_xlsx():
 @aging_bp.get("/download-template")
 def download_template():
     """Backward-compatible link: the consolidated workbook is now the only import source."""
-    flash("A separate Aging template is no longer required. Use the consolidated SCM workbook.", "success")
     return redirect("/?open_import=1")

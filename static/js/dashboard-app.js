@@ -1,39 +1,13 @@
 const state={boot:null,charts:[],model:null,requests:[],period:'ytd',theme:document.documentElement.dataset.theme||'dark',branchData:null,classFilter:'A',statusData:null,statusChart:null,management:null,managementEdits:{},showPointData:false,areaDetail:null,reorderCard:null,reorderClassFilter:'All',reorderBrandFilter:'All Brands',requestOutputBranch:'',requestBranchCount:0,requestBuilderModels:[]};
-const isAdmin=Boolean(window.SCM_CONFIG?.isAdmin);
 if(typeof Chart!=='undefined'){Chart.defaults.font.family='Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';Chart.defaults.font.size=11;Chart.defaults.font.weight='500';}
 
 const $=s=>document.querySelector(s); const $$=s=>[...document.querySelectorAll(s)];
 const requestControllers=new Map();
 const nativeFetch=window.fetch.bind(window);
 let toastTimer=null;
-let authRedirectPending=false;
 function escapeHtml(value){return String(value??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-function adminLoginUrl(){
-  const next=window.location.pathname+window.location.search+window.location.hash;
-  return `/login?next=${encodeURIComponent(next)}`;
-}
-function scheduleAdminRelogin(message='Your Admin session expired. Please sign in again.'){
-  if(authRedirectPending)return;authRedirectPending=true;toast(message,false);
-  window.setTimeout(()=>window.location.assign(adminLoginUrl()),700);
-}
-async function appFetch(url,options={}){
-  const response=await nativeFetch(url,{credentials:'same-origin',cache:'no-store',...options});
-  const path=typeof url==='string'?url:(url?.url||'');
-  if(isAdmin&&path.startsWith('/admin/')&&(response.status===401||response.status===403)){
-    let data={};try{data=await response.clone().json()}catch(_){ }
-    if(data.reauth_required)scheduleAdminRelogin(data.error);
-  }
-  return response;
-}
-async function verifyAdminSession(){
-  if(!isAdmin)return true;
-  try{
-    const r=await nativeFetch('/api/session',{credentials:'same-origin',cache:'no-store'});
-    const d=await r.json();
-    if(d.configuration_required){toast('Admin sign-in is not configured. Check SCM_ADMIN_PASSWORD and SCM_SECRET_KEY.',false);return false}
-    if(!r.ok||!d.is_admin){scheduleAdminRelogin('Admin access needs to be refreshed. Please sign in again.');return false}
-    return true;
-  }catch(_){toast('Unable to verify Admin session. Please try again.',false);return false}
+function appFetch(url,options={}){
+  return nativeFetch(url,{cache:'no-store',...options});
 }
 async function fetchJson(url,options={},requestKey=''){
   let controller=null;
@@ -49,13 +23,14 @@ async function fetchJson(url,options={},requestKey=''){
 function toast(msg,ok=true){const t=$('#toast');if(!t)return;clearTimeout(toastTimer);t.textContent=msg;t.className=`fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm shadow-2xl ${ok?'border-emerald-600 bg-emerald-950 text-emerald-200':'border-red-600 bg-red-950 text-red-200'}`;t.classList.remove('hidden');toastTimer=setTimeout(()=>t.classList.add('hidden'),3500)}
 function responseFilename(response,fallbackName){const cd=response.headers.get('content-disposition')||'';const utf=cd.match(/filename\*=UTF-8''([^;]+)/i),plain=cd.match(/filename=\"?([^\";]+)\"?/i);const raw=utf?.[1]||plain?.[1];if(!raw)return fallbackName;try{return decodeURIComponent(raw.replaceAll('\"','').trim())}catch(_){return raw.replaceAll('\"','').trim()||fallbackName}}
 async function downloadResponse(response,fallbackName){const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=responseFilename(response,fallbackName);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function openClearDataModal(){if(!isAdmin)return;const m=$('#clearDataModal'),i=$('#clearDataConfirmation');if(!m)return;if(i)i.value='';m.classList.remove('hidden');m.classList.add('flex');setTimeout(()=>i?.focus(),30)}
+function openClearDataModal(){const m=$('#clearDataModal'),i=$('#clearDataConfirmation');if(!m)return;if(i)i.value='';m.classList.remove('hidden');m.classList.add('flex');setTimeout(()=>i?.focus(),30)}
 function closeClearDataModal(){const m=$('#clearDataModal');if(!m)return;m.classList.add('hidden');m.classList.remove('flex')}
-async function clearAllUserData(){if(!(await verifyAdminSession()))return;const confirmation=String($('#clearDataConfirmation')?.value||'').trim();if(confirmation!=='CLEAR DATA'){toast('Type CLEAR DATA exactly to confirm.',false);return}const btn=$('#confirmClearDataBtn');if(btn){btn.disabled=true;btn.textContent='Clearing…'}try{const r=await appFetch('/admin/clear-data',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.querySelector('form[action="/logout"] input[name="csrf_token"]')?.value||''},body:JSON.stringify({confirmation})});const d=await r.json();if(!r.ok){toast(d.error||'Clear Data failed.',false);return}localStorage.removeItem('scm_weekly_schedule_collapsed');localStorage.removeItem('scm_allocation_import_collapsed');closeClearDataModal();toast(d.message||'All user data cleared.');setTimeout(()=>window.location.reload(),700)}catch(err){toast(err.message||'Clear Data failed.',false)}finally{if(btn){btn.disabled=false;btn.textContent='Clear All Data'}}}
+async function clearAllUserData(){const confirmation=String($('#clearDataConfirmation')?.value||'').trim();if(confirmation!=='CLEAR DATA'){toast('Type CLEAR DATA exactly to confirm.',false);return}const btn=$('#confirmClearDataBtn');if(btn?.disabled)return;if(btn){btn.disabled=true;btn.textContent='Clearing…'}try{const r=await appFetch('/api/clear-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmation})});const d=await r.json();if(!r.ok){toast(d.error||'Clear Data failed.',false);return}localStorage.removeItem('scm_weekly_schedule_collapsed');localStorage.removeItem('scm_allocation_import_collapsed');closeClearDataModal();toast(d.message||'All user data cleared.');setTimeout(()=>window.location.reload(),700)}catch(err){toast(err.message||'Clear Data failed.',false)}finally{if(btn){btn.disabled=false;btn.textContent='Clear All Data'}}}
 function roundHalfUp(v){const n=Number(v);if(!Number.isFinite(n))return null;return Math.sign(n)*Math.floor(Math.abs(n)+0.5)}
 function fmt(v){const n=roundHalfUp(v);return n===null?'—':String(n)}
 function ceilDoi(v){const n=Number(v);return Number.isFinite(n)?String(Math.ceil(Math.max(0,n))):'—'}
-function php(v){const n=roundHalfUp(v);return n===null?'—':new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:0}).format(n)}
+const pesoFormatter=new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:0});
+function php(v){const n=roundHalfUp(v);return n===null?'—':pesoFormatter.format(n)}
 function statusClass(s){const slug=String(s||'unknown').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return 'status-'+(slug||'unknown')}
 function miniCard(label,val,suffix=''){return `<div class="theme-surface rounded-xl border p-3"><div class="text-[10px] font-black uppercase tracking-wider text-slate-500">${escapeHtml(label)}</div><div class="mt-1 text-xl font-black">${escapeHtml(val)}${escapeHtml(suffix)}</div></div>`}
 function metricCard(label,val,delta,unit,good='low'){const suffix=unit==='percent'?'%':' d';const d=Number(delta),flat=delta===null||!Number.isFinite(d)||roundHalfUp(d)===0;const favorable=good==='high'?d>0:good==='low'?d<0:null;const tone=delta===null?'text-slate-600':flat?'text-slate-500':favorable===true?'text-emerald-500':favorable===false?'text-red-500':'text-blue-400';const meaning=delta===null?'No comparison':flat?'• Flat vs previous':`${d<0?'▼':'▲'} ${fmt(Math.abs(d))} vs previous${good==='balanced'?'':favorable?' • Positive':' • Negative'}`;return `<div class="theme-surface rounded-xl border p-4"><div class="text-[10px] font-black uppercase tracking-wider text-slate-500">${escapeHtml(label)}</div><div class="mt-1 text-2xl font-black">${unit==='days'?ceilDoi(val):fmt(val)}${escapeHtml(suffix)}</div><div class="mt-1 text-[10px] font-bold ${tone}">${escapeHtml(meaning)}</div></div>`}
@@ -163,7 +138,7 @@ function renderClassModels(){const d=state.branchData;if(!d)return;const cls=sta
 function renderBranch(d){state.branchData=d;$('#branchArea').textContent=d.area?`${d.area} • ${d.branch||''}`:'Area not assigned';const s=d.summary;$('#branchCards').innerHTML=[['Class A',s.class_rates.A],['Class B',s.class_rates.B],['Class C',s.class_rates.C],['Overall Avg',s.overall_avg]].map(x=>miniCard(x[0],fmt(x[1]),'%')).join('');renderClassModels();animateCards($('#branchCards'));animateRefresh($('#modelTable'))}
 function optionHtml(values){return (values||[]).map(v=>{const safe=escapeHtml(v);return `<option value="${safe}">${safe}</option>`}).join('')}
 function animateRefresh(el){if(!el)return;el.classList.remove('data-refresh');void el.offsetWidth;el.classList.add('data-refresh');setTimeout(()=>el.classList.remove('data-refresh'),380)}
-function animateCards(container){if(!container)return;[...container.children].forEach((el,i)=>{el.classList.remove('card-cascade');el.style.animationDelay=`${Math.min(i,8)*35}ms`;void el.offsetWidth;el.classList.add('card-cascade')})}
+function animateCards(container){if(!container)return;const cards=[...container.children];cards.forEach((el,i)=>{el.classList.remove('card-cascade');el.style.animationDelay=`${Math.min(i,8)*35}ms`});void container.offsetWidth;cards.forEach(el=>el.classList.add('card-cascade'))}
 function statusMixHtml(statuses){const entries=Object.entries(statuses||{});if(!entries.length)return '<span class="text-[10px] text-slate-600">No status data</span>';return entries.map(([name,count])=>`<span class="status-pill ${statusClass(name)}">${escapeHtml(name)} ${fmt(count)}</span>`).join(' ')}
 function populateStatusFilters(filters){
   const map=[['#statusAreaFilter',filters.areas],['#statusBranchFilter',filters.branches],['#statusBrandFilter',filters.brands],['#statusModelFilter',filters.models],['#statusClassFilter',filters.classes],['#statusStockFilter',filters.statuses]];
@@ -247,7 +222,7 @@ function calcNewDoi(){
   el.textContent=days!==null?`${days} days`:m.ads_source==='no_sales'?'N/A (zero sales)':'N/A (no valid ADS)';
   el.title=m.ads_source==='sales_90d'?'ADS estimated from imported 90-day unit sales.':days===null?'A positive average daily sales rate is required.':'';
 }
-async function populateModels(resetBrand=false){state.model=null;state.requestBuilderModels=[];refreshSimDropdown();$('#modelSnapshot').innerHTML='';calcNewDoi();const branch=$('#simBranch').value,brandEl=$('#simBrand'),modelEl=$('#simModel'),previousModel=String(modelEl?.value||'').trim();let brand=resetBrand?'All Brands':String(brandEl?.value||'All Brands');try{const d=await fetchJson(`/api/branch-models?branch=${encodeURIComponent(branch)}&brand=${encodeURIComponent(brand)}`,{},'sim-models');if(!d)return;const brands=['All Brands',...(d.brands||[])];if(brandEl){brandEl.innerHTML=optionHtml(brands);if(!brands.includes(brand))brand='All Brands';brandEl.value=brand}state.requestBuilderModels=d.models||[];const exactPrevious=state.requestBuilderModels.find(x=>String(x).toLowerCase()===previousModel.toLowerCase());if(modelEl)modelEl.value=exactPrevious||'';refreshSimDropdown();state.model=null;if(exactPrevious)await loadModel();else{$('#modelSnapshot').innerHTML='';calcNewDoi()}}catch(err){toast(err.message||'Unable to load branch models.',false)}}
+async function populateModels(resetBrand=false){state.model=null;state.requestBuilderModels=[];refreshSimDropdown();$('#modelSnapshot').innerHTML='';calcNewDoi();const branch=$('#simBranch').value,brandEl=$('#simBrand'),modelEl=$('#simModel'),previousModel=String(modelEl?.value||'').trim();let brand=resetBrand?'All Brands':String(brandEl?.value||'All Brands');try{const d=await fetchJson(`/api/branch-models?branch=${encodeURIComponent(branch)}&brand=${encodeURIComponent(brand)}`,{},'sim-models');if(!d)return;const brands=['All Brands',...(d.brands||[])];if(brandEl){brandEl.innerHTML=optionHtml(brands);if(!brands.includes(brand))brand='All Brands';brandEl.value=brand}state.requestBuilderModels=d.models||[];const exactPrevious=state.requestBuilderModels.find(x=>String(x).toLowerCase()===previousModel.toLowerCase());if(modelEl)modelEl.value=exactPrevious||'';refreshSimDropdown();state.model=null;if(exactPrevious)await loadModel();else{$('#modelSnapshot').innerHTML='';calcNewDoi()}loadedWorkspaces.add('simulator');return true}catch(err){toast(err.message||'Unable to load branch models.',false);return false}}
 function renderRequest(){
   const tb=$('#requestTable'),empty=$('#requestEmpty'),selector=$('#requestOutputBranch'),hint=$('#requestBranchHint');
   empty.classList.toggle('hidden',state.requests.length>0);
@@ -351,7 +326,18 @@ function setManagementLoading(loading){const btn=$('#downloadManagementBtn');if(
 function managementFiltersChanged(debounce=false){clearTimeout(managementModelTimer);managementLoadVersion++;requestControllers.get('management')?.abort();setManagementLoading(true);if(debounce)managementModelTimer=setTimeout(loadManagement,180);else loadManagement()}
 async function loadManagement(){
   clearTimeout(managementModelTimer);const version=++managementLoadVersion;setManagementLoading(true);
-  const q=new URLSearchParams({brand:$('#managementBrandFilter')?.value||'All Brands',class:$('#managementClassFilter')?.value||'All Classes',status:$('#managementStatusFilter')?.value||'All Statuses',});for(const name of managementSelectedModels)q.append('models',name);if(!managementSelectedModels.size)q.append('models','');try{const d=await fetchJson('/api/management?'+q.toString(),{},'management');if(d&&version===managementLoadVersion){renderManagement(d);setManagementLoading(false)}}catch(err){if(version===managementLoadVersion)toast(err.message||'Unable to load Management data.',false)}
+  const q=new URLSearchParams({brand:$('#managementBrandFilter')?.value||'All Brands',class:$('#managementClassFilter')?.value||'All Classes',status:$('#managementStatusFilter')?.value||'All Statuses',});for(const name of managementSelectedModels)q.append('models',name);if(!managementSelectedModels.size)q.append('models','');try{const d=await fetchJson('/api/management?'+q.toString(),{},'management');if(d&&version===managementLoadVersion){renderManagement(d);loadedWorkspaces.add('management');return true}}catch(err){if(version===managementLoadVersion)toast(err.message||'Unable to load Management data.',false)}finally{if(version===managementLoadVersion)setManagementLoading(false)}return false;
+}
+const workspaceLoads=new Map();
+const loadedWorkspaces=new Set();
+function ensureWorkspace(tab){
+  if(!state.boot||!['management','simulator'].includes(tab)||loadedWorkspaces.has(tab))return;
+  if(workspaceLoads.has(tab))return workspaceLoads.get(tab);
+  const task=(tab==='management'?loadManagement():populateModels(true))
+    .then(ok=>{if(ok)loadedWorkspaces.add(tab)})
+    .finally(()=>workspaceLoads.delete(tab));
+  workspaceLoads.set(tab,task);
+  return task;
 }
 async function init(){
   document.body.classList.add('app-busy');
@@ -364,8 +350,8 @@ async function init(){
     $('#simBranch').innerHTML=optionHtml(d.branches);
     populateStatusFilters(d.status_summary.filters);
     renderKPIs(d.kpis);renderReorderModelCard(d.reorder_card);renderArea(d.area);renderBranch(d.branch);renderStatusSummary(d.status_summary);
-    $('#branchFilter').value=d.branch.branch;$('#simBranch').value=d.branch.branch;await populateModels(true);
-    await loadManagement();
+    $('#branchFilter').value=d.branch.branch;$('#simBranch').value=d.branch.branch;
+    ensureWorkspace($('.mainTab.tab-active')?.dataset.tab||'dashboard');
   }finally{
     requestAnimationFrame(()=>document.body.classList.remove('app-busy'));
   }
@@ -381,6 +367,7 @@ $$('.mainTab').forEach(btn=>btn.onclick=()=>{
   const tab=btn.dataset.tab,panels={dashboard:$('#dashboardTab'),management:$('#managementTab'),simulator:$('#simulatorTab')};
   syncWorkspaceHero(tab);try{const u=new URL(window.location.href);if(tab==='dashboard')u.searchParams.delete('tab');else u.searchParams.set('tab',tab);history.replaceState({},'',u.pathname+(u.search||''));}catch(_){}
   Object.entries(panels).forEach(([name,panel])=>panel.classList.toggle('hidden',name!==tab));
+  ensureWorkspace(tab);
   const active=panels[tab];if(active){active.classList.remove('view-enter');void active.offsetWidth;active.classList.add('view-enter');setTimeout(()=>active.classList.remove('view-enter'),460)}
   document.body.classList.remove('sidebar-mobile-open');window.scrollTo({top:0,behavior:'smooth'});
 });
@@ -403,10 +390,8 @@ initManagementMultiSelect();
 $('#managementResetBtn').onclick=()=>{$('#managementBrandFilter').value='All Brands';$('#managementClassFilter').value='All Classes';$('#managementStatusFilter').value='All Statuses';modelCombos.get('managementModelFilter')?.reset();modelCombos.get('managementModelFilter')?.close();managementFiltersChanged()};
     if($('#saveManagementBtn'))$('#saveManagementBtn').onclick=async()=>{if(!Object.keys(state.managementEdits).length){toast('No Management planning changes to save.');return}const r=await appFetch('/api/management/allocations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({allocations:state.managementEdits})});const d=await r.json();if(!r.ok){toast(d.error||'Management order save failed.',false);return}toast((d.message||'Order Plan saved.')+' Ready to Download Excel or Print Plan.');state.managementEdits={};await loadManagement()};
   if($('#downloadManagementBtn'))$('#downloadManagementBtn').onclick=async()=>{const payload=managementOutputPayload();const r=await appFetch('/api/export/management',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){toast(await responseErrorMessage(r,'Management Excel export failed.'),false);return}await downloadResponse(r,'Management_Order_Plan.xlsx')};
-  if(isAdmin){
   const clearDataModal=$('#clearDataModal');if($('#clearAllDataBtn'))$('#clearAllDataBtn').onclick=openClearDataModal;if($('#cancelClearDataBtn'))$('#cancelClearDataBtn').onclick=closeClearDataModal;if($('#confirmClearDataBtn'))$('#confirmClearDataBtn').onclick=clearAllUserData;if(clearDataModal)clearDataModal.onclick=e=>{if(e.target===clearDataModal)closeClearDataModal()};if($('#clearDataConfirmation'))$('#clearDataConfirmation').onkeydown=e=>{if(e.key==='Enter')clearAllUserData()};
-  }
-  if($('#pptBtn'))$('#pptBtn').onclick=async()=>{$('#adminActionsMenu')?.classList.add('hidden');const btn=$('#pptBtn'),label=btn?.querySelector('.sidebar-label'),oldText=label?.textContent||'Export Deck';const area=$('#areaFilter').value,branch=$('#branchFilter').value,reorderBrand=state.reorderBrandFilter||'All Brands';if(btn)btn.disabled=true;if(label)label.textContent='Generating Deck…';toast('Generating the executive PowerPoint deck…');try{const r=await appFetch(`/api/export/pptx?area=${encodeURIComponent(area)}&branch=${encodeURIComponent(branch)}&reorder_brand=${encodeURIComponent(reorderBrand)}`);if(!r.ok){let e={};try{e=await r.json()}catch(_){ }toast(e.error||'PowerPoint export failed.',false);return}await downloadResponse(r,'SCM_Executive_Review.pptx');toast('PowerPoint deck generated successfully.')}catch(err){toast('PowerPoint export failed. '+(err?.message||''),false)}finally{if(btn)btn.disabled=false;if(label)label.textContent=oldText}};
+  if($('#pptBtn'))$('#pptBtn').onclick=async()=>{const btn=$('#pptBtn'),label=btn?.querySelector('.sidebar-label'),oldText=label?.textContent||'Export Deck';const area=$('#areaFilter').value,branch=$('#branchFilter').value,reorderBrand=state.reorderBrandFilter||'All Brands';if(btn)btn.disabled=true;if(label)label.textContent='Generating Deck…';toast('Generating the executive PowerPoint deck…');try{const r=await appFetch(`/api/export/pptx?area=${encodeURIComponent(area)}&branch=${encodeURIComponent(branch)}&reorder_brand=${encodeURIComponent(reorderBrand)}`);if(!r.ok){let e={};try{e=await r.json()}catch(_){ }toast(e.error||'PowerPoint export failed.',false);return}await downloadResponse(r,'SCM_Executive_Review.pptx');toast('PowerPoint deck generated successfully.')}catch(err){toast('PowerPoint export failed. '+(err?.message||''),false)}finally{if(btn)btn.disabled=false;if(label)label.textContent=oldText}};
   if($('#addRequest'))$('#addRequest').onclick=()=>{const m=state.model,q=Number($('#requestQty').value||0);if(!m||!Number.isSafeInteger(q)||q<=0){toast('Enter a positive whole-unit request quantity.',false);return}const nd=projectedDoi(m,q)??'N/A';state.requests.push({...m,requested_qty:q,new_doi:nd,remarks:$('#remarks').value.trim()});renderRequest();toast(`Request line added for ${m.branch}.`);$('#remarks').value=''};
   if($('#requestOutputBranch'))$('#requestOutputBranch').onchange=e=>{state.requestOutputBranch=e.target.value||''};
   if($('#downloadRequest'))$('#downloadRequest').onclick=async()=>{const payload=selectedRequestOutput();if(!payload)return;const r=await appFetch('/api/export/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){toast(await responseErrorMessage(r,'Branch Request Excel export failed.'),false);return}await downloadResponse(r,`Branch_Request_${payload.branch.replaceAll(' ','_')}.xlsx`)};

@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-from flask import Flask, jsonify, render_template, request, session, redirect, url_for, send_file, flash
+from flask import Flask, jsonify, render_template, request, send_file
 from pathlib import Path
 from io import BytesIO
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from html import escape as html_escape
 from copy import deepcopy
-from functools import wraps
 from dotenv import load_dotenv
-import hmac
-from collections import OrderedDict
 import math
 import os
 import shutil
@@ -25,7 +22,6 @@ import zipfile
 import traceback
 
 from dashboard.metrics import DashboardStore
-from dashboard.auth import is_admin, csrf_token, valid_csrf, safe_next
 from dashboard.branch_request import finite_number, projected_doi
 from dashboard.xlsx_export import build_branch_request_xlsx, build_delivery_plan_xlsx, build_management_order_xlsx
 from dashboard.ppt_export import build_presentation
@@ -35,7 +31,7 @@ from dashboard.cloud_state import VercelBlobState
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
 DATA_FILE = BASE / "data" / "MC_Dashboard_IMPORT.xlsx"
-APP_VERSION = "2.49.7"
+APP_VERSION = "2.49.8"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -88,130 +84,10 @@ from dashboard.aging.analytics import executive_summary as aging_executive_summa
 from dashboard.aging.importer import import_excel as import_aging_excel, validate_unified_aging
 
 
-def _shared_session_secret_path() -> Path:
-    """Return a per-user secret path that survives extracting a newer dashboard version."""
-    explicit = str(os.environ.get("SCM_SESSION_SECRET_FILE") or "").strip()
-    if explicit:
-        return Path(explicit).expanduser()
-
-    # Windows cookies are shared by hostname rather than TCP port, so keeping the
-    # signing key outside a versioned extraction folder avoids unnecessary session
-    # invalidation when the user upgrades the local dashboard package.
-    local_app_data = str(os.environ.get("LOCALAPPDATA") or "").strip()
-    if local_app_data:
-        return Path(local_app_data) / "SCM_IDP_Dashboard" / ".session_secret"
-
-    xdg_state = str(os.environ.get("XDG_STATE_HOME") or "").strip()
-    if xdg_state:
-        return Path(xdg_state) / "scm-idp-dashboard" / ".session_secret"
-    return Path.home() / ".scm-idp-dashboard" / ".session_secret"
-
-
-def _read_secret(path: Path) -> str:
-    try:
-        value = path.read_text(encoding="utf-8").strip() if path.exists() else ""
-        return value if len(value) >= 32 else ""
-    except OSError:
-        return ""
-
-
-def _write_secret(path: Path, value: str) -> None:
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(value, encoding="utf-8")
-        try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-        tmp.replace(path)
-    except OSError:
-        # A read-only profile or state directory should not prevent local startup.
-        pass
-
-
-SESSION_KEY_SOURCE = "unknown"
-
-
-def _load_or_create_secret_key() -> str:
-    """Return a stable Flask signing key and record where it came from.
-
-    A Vercel Function can be served by different isolated instances. A key generated
-    on the local filesystem therefore cannot be trusted for Admin sessions online.
-    v2.46.9 keeps that situation as an explicit session configuration error
-    instead of allowing a login that later appears to "randomly" log out.
-    """
-    global SESSION_KEY_SOURCE
-    configured = str(os.environ.get("SCM_SECRET_KEY") or "").strip()
-    if len(configured) >= 32:
-        SESSION_KEY_SOURCE = "SCM_SECRET_KEY"
-        return configured
-
-    if IS_VERCEL:
-        # A dedicated random signing secret is required; never derive it from credentials.
-        SESSION_KEY_SOURCE = "ephemeral-unconfigured"
-        return secrets.token_urlsafe(48)
-
-    shared_path = _shared_session_secret_path()
-    local_path = STATE_ROOT / ".session_secret"
-    existing = _read_secret(shared_path)
-    if not existing:
-        existing = _read_secret(local_path) or secrets.token_urlsafe(48)
-        _write_secret(shared_path, existing)
-    SESSION_KEY_SOURCE = "local-session-file"
-    return existing
-
-
 app = Flask(__name__)
-app.secret_key = _load_or_create_secret_key()
-SERVERLESS_SESSION_READY = (not IS_VERCEL) or SESSION_KEY_SOURCE != "ephemeral-unconfigured"
 app.config["MAX_CONTENT_LENGTH"] = (4 * 1024 * 1024) if IS_VERCEL else (25 * 1024 * 1024)
-# IMPORTANT: use an application-specific cookie name. Browser cookies are scoped
-# by host/path, not by port, so Flask's default `session` cookie can be overwritten
-# by another local Flask app or another SCM version running on 127.0.0.1.
-app.config["SESSION_COOKIE_NAME"] = str(os.environ.get("SCM_SESSION_COOKIE_NAME") or "scm_idp_admin")
-app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SCM_COOKIE_SECURE", "1" if IS_VERCEL or os.environ.get("RENDER") else "0") == "1"
-app.config["SESSION_COOKIE_PATH"] = "/"
-try:
-    session_hours = max(1, int(os.environ.get("SCM_ADMIN_SESSION_HOURS", "12")))
-except ValueError:
-    session_hours = 12
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=session_hours)
-app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 app.config["JSON_SORT_KEYS"] = False
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 3600
-ADMIN_PASSWORD = os.environ.get("SCM_ADMIN_PASSWORD", "")
-app.config["ADMIN_AUTH_READY"] = bool(SERVERLESS_SESSION_READY and ADMIN_PASSWORD.strip() and ADMIN_PASSWORD != "admin123")
-if not app.config["ADMIN_AUTH_READY"]:
-    app.logger.warning("Admin login disabled: configure SCM_ADMIN_PASSWORD and, on Vercel, a dedicated SCM_SECRET_KEY (32+ characters).")
-
-# Bounded, process-local failed-login throttling. Use upstream distributed rate limiting in production.
-_login_attempts = OrderedDict()
-_login_lock = threading.Lock()
-_LOGIN_WINDOW = 60
-_LOGIN_LIMIT = 8
-
-
-def _login_attempt_allowed():
-    key = request.remote_addr or "unknown"
-    now = time.monotonic()
-    with _login_lock:
-        while _login_attempts and next(iter(_login_attempts.values()))[0] + _LOGIN_WINDOW <= now:
-            _login_attempts.popitem(last=False)
-        started, count = _login_attempts.get(key, (now, 0))
-        if count >= _LOGIN_LIMIT:
-            return False
-        _login_attempts[key] = (started, count + 1)
-        if len(_login_attempts) > 4096:
-            _login_attempts.popitem(last=False)
-    return True
-
-
-@app.context_processor
-def _auth_template_context():
-    return {"admin_csrf": csrf_token() if is_admin() or request.endpoint == "login" else ""}
 
 
 @app.before_request
@@ -458,10 +334,6 @@ def _presentation_inputs():
     return payload
 
 
-def role():
-    return "admin" if is_admin() else "guest"
-
-
 def _load_management_allocations():
     """Load persisted Management planning edits with backward compatibility."""
     global _management_allocations_cache
@@ -543,95 +415,19 @@ def _merge_management_edits(base: dict, incoming: dict, valid_keys: set[str]) ->
     return merged, updated
 
 
-def admin_required(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        if IS_VERCEL and not app.config["ADMIN_AUTH_READY"]:
-            return jsonify({
-                "error": "Admin login is not configured.",
-                "detail": "Set SCM_ADMIN_PASSWORD and a dedicated SCM_SECRET_KEY for Vercel, then restart or redeploy.",
-                "configuration_required": True,
-            }), 503
-        if role() != "admin":
-            return jsonify({
-                "error": "Your Admin session is not active. Please sign in again.",
-                "reauth_required": True,
-                "login_url": "/login",
-            }), 401
-        if request.method not in {"GET", "HEAD", "OPTIONS"} and not valid_csrf(request.headers.get("X-CSRF-Token")):
-            return jsonify({"error": "Invalid security token. Reload the dashboard and try again."}), 403
-        return fn(*args, **kwargs)
-    return wrapper
-
-
 @app.get("/")
 def index():
-    return render_template("index.html", role=role())
-
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    ready = app.config["ADMIN_AUTH_READY"]
-    next_url = safe_next(request.args.get("next") or request.form.get("next"))
-    if request.method == "POST":
-        if not ready:
-            return render_template("login.html", deployment_ready=False, next_url=next_url), 503
-        if not valid_csrf(request.form.get("csrf_token")):
-            flash("Your sign-in form expired. Please try again.", "error")
-            return render_template("login.html", deployment_ready=True, next_url=next_url), 403
-        if not _login_attempt_allowed():
-            flash("Too many sign-in attempts. Try again in one minute.", "error")
-            response = app.make_response((render_template("login.html", deployment_ready=True, next_url=next_url), 429))
-            response.headers["Retry-After"] = str(_LOGIN_WINDOW)
-            return response
-        password = request.form.get("password", "")
-        if hmac.compare_digest(password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8")):
-            with _login_lock:
-                _login_attempts.pop(request.remote_addr or "unknown", None)
-            session.clear()
-            session.permanent = True
-            session["is_admin"] = True
-            session["auth_version"] = 2
-            session["authenticated_at"] = _now_local().isoformat()
-            csrf_token()
-            return redirect(next_url, code=303)
-        flash("Invalid admin password.", "error")
-        return render_template("login.html", deployment_ready=True, next_url=next_url), 401
-    if is_admin():
-        return redirect(next_url)
-    return render_template("login.html", deployment_ready=ready, next_url=next_url)
-
-
-@app.post("/logout")
-def logout():
-    if is_admin() and not valid_csrf(request.form.get("csrf_token")):
-        return jsonify({"error": "Invalid security token. Reload the dashboard and try again."}), 403
-    session.clear()
-    return redirect(url_for("index"), code=303)
-
-
-@app.get("/api/session")
-def api_session():
-    """Lightweight browser/session handshake used by admin workspaces."""
-    is_admin = role() == "admin"
-    return jsonify({
-        "role": "admin" if is_admin else "guest",
-        "is_admin": is_admin,
-        "authenticated_at": session.get("authenticated_at") if is_admin else None,
-        "deployment_ready": app.config["ADMIN_AUTH_READY"],
-        "configuration_required": not app.config["ADMIN_AUTH_READY"],
-        "session_key_source": SESSION_KEY_SOURCE,
-    })
+    return render_template("index.html")
 
 
 @app.get("/api/bootstrap")
 def api_bootstrap():
     no_data = EMPTY_STATE_MARKER.exists()
-    cache_key = (role(), store.generated_at.isoformat(), ACTIVE_IMPORT.exists(), no_data)
+    cache_key = (store.generated_at.isoformat(), ACTIVE_IMPORT.exists(), no_data)
     with _cache_lock:
         cached = _bootstrap_cache.get(cache_key)
     if cached is None:
-        cached = store.bootstrap(role())
+        cached = store.bootstrap()
         cached["data_source"] = "No Data" if no_data or not cached.get("has_data") else ("Saved Import" if ACTIVE_IMPORT.exists() else "Bundled Baseline")
         cached["has_saved_import"] = ACTIVE_IMPORT.exists()
         with _cache_lock:
@@ -1017,8 +813,7 @@ def unified_import():
             "previous_data_active": True,
         }), status
 
-    # Direct import is deliberately available without an Admin session. Reject
-    # cross-site browser submissions; this is not an authentication mechanism.
+    # Reject cross-site browser submissions; keep direct operations available.
     if request.headers.get("Sec-Fetch-Site", "").lower() in {"cross-site", "same-site"}:
         return fail("Import must be submitted from the dashboard itself.", 403)
 
@@ -1278,7 +1073,7 @@ def unified_import():
 def admin_export_pptx():
     # v2.18 PowerPoint export is a branded KPI review deck: YTD, Weekly,
     # All-Area Performance, Branch rankings and per-Branch A/B/C model details.
-    data = store.bootstrap(role())
+    data = store.bootstrap()
     data["export_generated_at"] = _now_local().isoformat()
     # Include the integrated Motorcycle Aging executive snapshot only when
     # Aging data is actually loaded. A global Clear Data therefore produces
@@ -1421,7 +1216,6 @@ def admin_print_request():
 
 
 @app.post("/admin/delivery/import")
-@admin_required
 def admin_delivery_import():
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1443,7 +1237,6 @@ def admin_delivery_import():
 
 
 @app.post("/admin/delivery/master")
-@admin_required
 def admin_delivery_master():
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1457,7 +1250,6 @@ def admin_delivery_master():
 
 
 @app.post("/admin/delivery/schedule/import")
-@admin_required
 def admin_delivery_schedule_import():
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1479,7 +1271,6 @@ def admin_delivery_schedule_import():
 
 
 @app.post("/admin/delivery/schedule")
-@admin_required
 def admin_delivery_schedule():
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1493,7 +1284,6 @@ def admin_delivery_schedule():
 
 
 @app.post("/admin/delivery/plan")
-@admin_required
 def admin_delivery_plan_save():
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1514,7 +1304,6 @@ def admin_delivery_plan_save():
 
 
 @app.post("/admin/delivery/allocations")
-@admin_required
 def admin_delivery_allocations():
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1528,7 +1317,6 @@ def admin_delivery_allocations():
 
 
 @app.patch("/admin/delivery/allocation/<int:index>")
-@admin_required
 def admin_delivery_allocation_update(index: int):
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1544,7 +1332,6 @@ def admin_delivery_allocation_update(index: int):
 
 
 @app.post("/admin/delivery/allocation/<int:index>/transfer")
-@admin_required
 def admin_delivery_allocation_transfer(index: int):
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1565,7 +1352,6 @@ def admin_delivery_allocation_transfer(index: int):
 
 
 @app.delete("/admin/delivery/allocation/<int:index>")
-@admin_required
 def admin_delivery_allocation_delete(index: int):
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1580,8 +1366,8 @@ def admin_delivery_allocation_delete(index: int):
 
 
 
-@app.post("/admin/clear-data")
-@admin_required
+@app.post("/api/clear-data")
+@app.post("/admin/clear-data")  # Legacy operational URL; identical confirmation requirement.
 def admin_clear_data():
     storage_error = _persistent_storage_error()
     if storage_error:
@@ -1639,7 +1425,6 @@ def admin_clear_data():
 
 
 @app.post("/admin/delivery/clear")
-@admin_required
 def admin_delivery_clear():
     """Clear transient delivery editing data without deleting a saved weekly plan.
 
@@ -1676,7 +1461,6 @@ def admin_delivery_clear():
 
 
 @app.get("/admin/export/delivery")
-@admin_required
 def admin_export_delivery():
     day = request.args.get("day", "Whole Week")
     if day not in DAYS and day != "Whole Week":
@@ -1696,11 +1480,6 @@ def health():
     storage_status = cloud_state.status()
     blocking_issues = []
     warnings = []
-
-    if IS_VERCEL and not SERVERLESS_SESSION_READY:
-        warnings.append("stable-admin-session-secret-missing")
-    if not app.config["ADMIN_AUTH_READY"]:
-        warnings.append("admin-login-not-configured")
 
     if IS_VERCEL and cloud_state.durable_required and not storage_status.enabled:
         blocking_issues.append("strict-durable-storage-not-connected")
@@ -1723,12 +1502,6 @@ def health():
         "blocking_issues": blocking_issues,
         "warnings": warnings,
         "version": APP_VERSION,
-        "role": role(),
-        "serverless_session_ready": SERVERLESS_SESSION_READY,
-        "admin_auth_ready": app.config["ADMIN_AUTH_READY"],
-        "session_key_source": SESSION_KEY_SOURCE,
-        "scm_secret_key_configured": bool(str(os.environ.get("SCM_SECRET_KEY") or "").strip()),
-        "admin_password_configured": bool(str(os.environ.get("SCM_ADMIN_PASSWORD") or "").strip()),
         "records": len(store.raw_records),
         "management_models": len(store.management_records),
         "kpi_periods": _kpi_period_diagnostics(),
@@ -1770,7 +1543,7 @@ def _response_headers(response):
     # Static assets may be cached; API/data responses must stay fresh after imports.
     if request.path.startswith("/static/"):
         response.headers["Cache-Control"] = "public, max-age=3600"
-    elif request.path == "/" or request.path in {"/login", "/logout", "/health"} or request.path.startswith("/api/") or request.path.startswith("/admin/") or request.path.startswith("/aging/"):
+    elif request.path == "/" or request.path == "/health" or request.path.startswith("/api/") or request.path.startswith("/admin/") or request.path.startswith("/aging/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
@@ -1842,7 +1615,6 @@ if __name__ == "__main__":
     print("=" * 68)
     print(" SCM Inventory & Distribution Planning Dashboard")
     print(f" Open in browser: {url}")
-    print(" Admin login: /login")
     print(" Press CTRL+C to stop the dashboard.")
     print("=" * 68)
 
