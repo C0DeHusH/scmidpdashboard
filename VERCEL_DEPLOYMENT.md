@@ -1,15 +1,15 @@
-# Vercel Deployment Checklist — SCM IDP Dashboard v2.49.6
+# Vercel Deployment Checklist — SCM IDP Dashboard v2.49.7
 
 ## 1. Configure stable Admin authentication (needed only for protected reset)
 
-Version 2.49.6 permits direct import, planning edits and saves, Branch Request exports and Executive deck exports without an Admin session. Restrict access using a trusted network or upstream access controls, because visitors can replace shared data, change shared plans and export reports. Admin authentication remains required for Clear All Data.
+Version 2.49.7 permits direct import, planning edits and saves, Branch Request exports and Executive deck exports without an Admin session. Restrict access using a trusted network or upstream access controls, because visitors can replace shared data, change shared plans and export reports. Admin authentication remains required for Clear All Data.
 
 Open **Vercel → Project → Settings → Environment Variables**.
 
 Create:
 
-- `SCM_SECRET_KEY` = a long random secret (recommended 64+ random characters)
-- `SCM_ADMIN_PASSWORD` = your Admin password
+- `SCM_SECRET_KEY` = a dedicated random secret (minimum 32 characters; recommended 64+). Do not derive it from your password or Blob token.
+- `SCM_ADMIN_PASSWORD` = your strong Admin password (the old `admin123` fallback is disabled)
 - `SCM_UTC_OFFSET_HOURS` = `8`
 
 Apply them to **Production**. Apply them to **Preview** too if you use Preview deployments.
@@ -45,7 +45,7 @@ For an OIDC Blob connection, `storage_auth_mode` should normally be `oidc-reques
 
 ## 4. Sign in again after redeploy
 
-Old cookies may have been signed by the previous deployment key. Sign out, clear the old SCM cookie if necessary, and sign in once using the configured Admin password.
+The session policy changed in v2.49.7, so sign in once after upgrading. Old cookies may have been signed by the previous deployment key. Sign out, clear the old SCM cookie if necessary, and sign in once using the configured Admin password.
 
 ## 5. Run Unified Data Refresh
 

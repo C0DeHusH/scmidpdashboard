@@ -14,7 +14,7 @@ if not exist ".venv\Scripts\python.exe" (
 
 set "PY=.venv\Scripts\python.exe"
 
-"%PY%" -c "import flask, openpyxl, pptx, matplotlib, waitress" >nul 2>&1
+"%PY%" -c "import flask, dotenv, openpyxl, pptx, matplotlib, waitress" >nul 2>&1
 if errorlevel 1 (
   echo [SCM] Installing or repairing application dependencies...
   "%PY%" -m pip install --upgrade pip

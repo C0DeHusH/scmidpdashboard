@@ -10,8 +10,8 @@ from copy import deepcopy
 from functools import wraps
 from dotenv import load_dotenv
 import hmac
+from collections import OrderedDict
 import math
-import hashlib
 import os
 import shutil
 import json
@@ -25,6 +25,8 @@ import zipfile
 import traceback
 
 from dashboard.metrics import DashboardStore
+from dashboard.auth import is_admin, csrf_token, valid_csrf, safe_next
+from dashboard.branch_request import finite_number, projected_doi
 from dashboard.xlsx_export import build_branch_request_xlsx, build_delivery_plan_xlsx, build_management_order_xlsx
 from dashboard.ppt_export import build_presentation
 from dashboard.delivery import DeliveryStore, DAYS
@@ -33,7 +35,7 @@ from dashboard.cloud_state import VercelBlobState
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
 DATA_FILE = BASE / "data" / "MC_Dashboard_IMPORT.xlsx"
-APP_VERSION = "2.49.6"
+APP_VERSION = "2.49.7"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -141,37 +143,21 @@ def _load_or_create_secret_key() -> str:
     """
     global SESSION_KEY_SOURCE
     configured = str(os.environ.get("SCM_SECRET_KEY") or "").strip()
-    if configured:
+    if len(configured) >= 32:
         SESSION_KEY_SOURCE = "SCM_SECRET_KEY"
         return configured
 
     if IS_VERCEL:
-        # Legacy Blob credentials are stable across instances. A configured Admin
-        # password is also acceptable as key material when combined with the stable
-        # Vercel project id. SCM_SECRET_KEY remains the preferred production option.
-        blob_secret = str(os.environ.get("BLOB_READ_WRITE_TOKEN") or "").strip()
-        admin_secret = str(os.environ.get("SCM_ADMIN_PASSWORD") or "").strip()
-        project_id = str(os.environ.get("VERCEL_PROJECT_ID") or "scm-idp-dashboard").strip()
-        if blob_secret:
-            SESSION_KEY_SOURCE = "BLOB_READ_WRITE_TOKEN-derived"
-            return hashlib.sha256(f"scm-idp-session|{blob_secret}|{project_id}".encode("utf-8")).hexdigest()
-        if admin_secret:
-            SESSION_KEY_SOURCE = "SCM_ADMIN_PASSWORD-derived"
-            return hashlib.sha256(f"scm-idp-session|{admin_secret}|{project_id}".encode("utf-8")).hexdigest()
-
-        # Keep Flask able to render public/diagnostic pages, but Admin endpoints are
-        # blocked below until a stable deployment secret is configured. Never claim
-        # this ephemeral key is safe for cross-instance authentication.
+        # A dedicated random signing secret is required; never derive it from credentials.
         SESSION_KEY_SOURCE = "ephemeral-unconfigured"
         return secrets.token_urlsafe(48)
 
     shared_path = _shared_session_secret_path()
     local_path = STATE_ROOT / ".session_secret"
-    existing = _read_secret(shared_path) or _read_secret(local_path)
+    existing = _read_secret(shared_path)
     if not existing:
-        existing = secrets.token_urlsafe(48)
-    _write_secret(shared_path, existing)
-    _write_secret(local_path, existing)
+        existing = _read_secret(local_path) or secrets.token_urlsafe(48)
+        _write_secret(shared_path, existing)
     SESSION_KEY_SOURCE = "local-session-file"
     return existing
 
@@ -186,15 +172,53 @@ app.config["MAX_CONTENT_LENGTH"] = (4 * 1024 * 1024) if IS_VERCEL else (25 * 102
 app.config["SESSION_COOKIE_NAME"] = str(os.environ.get("SCM_SESSION_COOKIE_NAME") or "scm_idp_admin")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SCM_COOKIE_SECURE", "1" if IS_VERCEL else "0") == "1"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("SCM_COOKIE_SECURE", "1" if IS_VERCEL or os.environ.get("RENDER") else "0") == "1"
 app.config["SESSION_COOKIE_PATH"] = "/"
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=max(1, int(os.environ.get("SCM_ADMIN_SESSION_HOURS", "12"))))
+try:
+    session_hours = max(1, int(os.environ.get("SCM_ADMIN_SESSION_HOURS", "12")))
+except ValueError:
+    session_hours = 12
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=session_hours)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 app.config["JSON_SORT_KEYS"] = False
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 3600
-ADMIN_PASSWORD = str(os.environ.get("SCM_ADMIN_PASSWORD") or "admin123")
-if ADMIN_PASSWORD == "admin123":
-    app.logger.warning("SCM_ADMIN_PASSWORD is not configured; local fallback password is active. Set SCM_ADMIN_PASSWORD before production use.")
+ADMIN_PASSWORD = os.environ.get("SCM_ADMIN_PASSWORD", "")
+app.config["ADMIN_AUTH_READY"] = bool(SERVERLESS_SESSION_READY and ADMIN_PASSWORD.strip() and ADMIN_PASSWORD != "admin123")
+if not app.config["ADMIN_AUTH_READY"]:
+    app.logger.warning("Admin login disabled: configure SCM_ADMIN_PASSWORD and, on Vercel, a dedicated SCM_SECRET_KEY (32+ characters).")
+
+# Bounded, process-local failed-login throttling. Use upstream distributed rate limiting in production.
+_login_attempts = OrderedDict()
+_login_lock = threading.Lock()
+_LOGIN_WINDOW = 60
+_LOGIN_LIMIT = 8
+
+
+def _login_attempt_allowed():
+    key = request.remote_addr or "unknown"
+    now = time.monotonic()
+    with _login_lock:
+        while _login_attempts and next(iter(_login_attempts.values()))[0] + _LOGIN_WINDOW <= now:
+            _login_attempts.popitem(last=False)
+        started, count = _login_attempts.get(key, (now, 0))
+        if count >= _LOGIN_LIMIT:
+            return False
+        _login_attempts[key] = (started, count + 1)
+        if len(_login_attempts) > 4096:
+            _login_attempts.popitem(last=False)
+    return True
+
+
+@app.context_processor
+def _auth_template_context():
+    return {"admin_csrf": csrf_token() if is_admin() or request.endpoint == "login" else ""}
+
+
+@app.before_request
+def _reject_cross_site_mutations():
+    if request.method not in {"GET", "HEAD", "OPTIONS"} and request.headers.get("Sec-Fetch-Site", "").lower() in {"cross-site", "same-site"}:
+        return jsonify({"error": "Submit this request from the dashboard itself."}), 403
+
 if CLOUD_BOOT_ERROR:
     app.logger.error("Cloud state hydration failed: %s", CLOUD_BOOT_ERROR)
 APP_TZ = timezone(timedelta(hours=int(os.environ.get("SCM_UTC_OFFSET_HOURS", "8"))))
@@ -435,7 +459,7 @@ def _presentation_inputs():
 
 
 def role():
-    return "admin" if session.get("is_admin") else "guest"
+    return "admin" if is_admin() else "guest"
 
 
 def _load_management_allocations():
@@ -522,10 +546,10 @@ def _merge_management_edits(base: dict, incoming: dict, valid_keys: set[str]) ->
 def admin_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        if IS_VERCEL and not SERVERLESS_SESSION_READY:
+        if IS_VERCEL and not app.config["ADMIN_AUTH_READY"]:
             return jsonify({
-                "error": "Vercel Admin sessions are not configured for multi-instance use.",
-                "detail": "Set SCM_SECRET_KEY (preferred) or SCM_ADMIN_PASSWORD in Vercel Project Settings > Environment Variables, then redeploy.",
+                "error": "Admin login is not configured.",
+                "detail": "Set SCM_ADMIN_PASSWORD and a dedicated SCM_SECRET_KEY for Vercel, then restart or redeploy.",
                 "configuration_required": True,
             }), 503
         if role() != "admin":
@@ -534,6 +558,8 @@ def admin_required(fn):
                 "reauth_required": True,
                 "login_url": "/login",
             }), 401
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and not valid_csrf(request.headers.get("X-CSRF-Token")):
+            return jsonify({"error": "Invalid security token. Reload the dashboard and try again."}), 403
         return fn(*args, **kwargs)
     return wrapper
 
@@ -545,31 +571,43 @@ def index():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    ready = app.config["ADMIN_AUTH_READY"]
+    next_url = safe_next(request.args.get("next") or request.form.get("next"))
     if request.method == "POST":
-        if IS_VERCEL and not SERVERLESS_SESSION_READY:
-            flash("Vercel deployment setup is incomplete. Add SCM_SECRET_KEY (preferred) or SCM_ADMIN_PASSWORD in Project Settings > Environment Variables, then redeploy.", "error")
-            return render_template("login.html", deployment_ready=False), 503
+        if not ready:
+            return render_template("login.html", deployment_ready=False, next_url=next_url), 503
+        if not valid_csrf(request.form.get("csrf_token")):
+            flash("Your sign-in form expired. Please try again.", "error")
+            return render_template("login.html", deployment_ready=True, next_url=next_url), 403
+        if not _login_attempt_allowed():
+            flash("Too many sign-in attempts. Try again in one minute.", "error")
+            response = app.make_response((render_template("login.html", deployment_ready=True, next_url=next_url), 429))
+            response.headers["Retry-After"] = str(_LOGIN_WINDOW)
+            return response
         password = request.form.get("password", "")
-        if hmac.compare_digest(password, ADMIN_PASSWORD):
-            # Start a fresh authenticated session and keep it alive through the
-            # configured work-session window. This also avoids carrying stale keys
-            # from another local Flask application into the SCM admin session.
+        if hmac.compare_digest(password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8")):
+            with _login_lock:
+                _login_attempts.pop(request.remote_addr or "unknown", None)
             session.clear()
             session.permanent = True
             session["is_admin"] = True
+            session["auth_version"] = 2
             session["authenticated_at"] = _now_local().isoformat()
-            next_url = str(request.args.get("next") or request.form.get("next") or "").strip()
-            if not next_url.startswith("/") or next_url.startswith("//"):
-                next_url = url_for("index")
-            return redirect(next_url)
+            csrf_token()
+            return redirect(next_url, code=303)
         flash("Invalid admin password.", "error")
-    return render_template("login.html", deployment_ready=SERVERLESS_SESSION_READY)
+        return render_template("login.html", deployment_ready=True, next_url=next_url), 401
+    if is_admin():
+        return redirect(next_url)
+    return render_template("login.html", deployment_ready=ready, next_url=next_url)
 
 
 @app.post("/logout")
 def logout():
+    if is_admin() and not valid_csrf(request.form.get("csrf_token")):
+        return jsonify({"error": "Invalid security token. Reload the dashboard and try again."}), 403
     session.clear()
-    return redirect(url_for("index"))
+    return redirect(url_for("index"), code=303)
 
 
 @app.get("/api/session")
@@ -580,8 +618,8 @@ def api_session():
         "role": "admin" if is_admin else "guest",
         "is_admin": is_admin,
         "authenticated_at": session.get("authenticated_at") if is_admin else None,
-        "deployment_ready": SERVERLESS_SESSION_READY,
-        "configuration_required": bool(IS_VERCEL and not SERVERLESS_SESSION_READY),
+        "deployment_ready": app.config["ADMIN_AUTH_READY"],
+        "configuration_required": not app.config["ADMIN_AUTH_READY"],
         "session_key_source": SESSION_KEY_SOURCE,
     })
 
@@ -1259,25 +1297,24 @@ def admin_export_pptx():
 def _prepare_branch_request_output(payload: dict) -> tuple[str, str, list]:
     branch = str(payload.get("branch", "")).strip()
     items = payload.get("items") or []
-    if not branch or not items:
+    if not branch or not isinstance(items, list) or not items:
         raise ValueError("Select a Branch and include at least one requested item.")
     verified = []
     area = ""
     for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("Invalid request line.")
         model = str(item.get("model", "")).strip()
         brand = str(item.get("brand", "All Brands")).strip() or "All Brands"
         base = store.model_lookup(branch, model, brand)
         if not base:
-            continue
-        try:
-            qty = float(item.get("requested_qty", 0) or 0)
-        except (TypeError, ValueError):
-            continue
-        if qty <= 0:
-            continue
-        new_doi = ((base["inventory"] + qty) / base["avg_daily_sale"]) if base["avg_daily_sale"] > 0 else "N/A"
+            raise ValueError(f"Model not found for selected branch: {model}.")
+        qty = finite_number(item.get("requested_qty"))
+        if qty is None or qty <= 0 or qty > 2**53 - 1 or not qty.is_integer():
+            raise ValueError("Request quantities must be positive whole units.")
+        new_doi = projected_doi(base["inventory"], qty, base["avg_daily_sale"])
         area = base["area"]
-        verified.append({**base, "requested_qty": qty, "remarks": str(item.get("remarks", "")), "new_doi": round(new_doi, 2) if isinstance(new_doi, float) else new_doi})
+        verified.append({**base, "requested_qty": qty, "remarks": str(item.get("remarks", "")), "new_doi": new_doi if new_doi is not None else "N/A"})
     if not verified:
         raise ValueError("No valid request lines were found for the selected Branch.")
     return branch, area, verified
@@ -1662,6 +1699,8 @@ def health():
 
     if IS_VERCEL and not SERVERLESS_SESSION_READY:
         warnings.append("stable-admin-session-secret-missing")
+    if not app.config["ADMIN_AUTH_READY"]:
+        warnings.append("admin-login-not-configured")
 
     if IS_VERCEL and cloud_state.durable_required and not storage_status.enabled:
         blocking_issues.append("strict-durable-storage-not-connected")
@@ -1686,6 +1725,7 @@ def health():
         "version": APP_VERSION,
         "role": role(),
         "serverless_session_ready": SERVERLESS_SESSION_READY,
+        "admin_auth_ready": app.config["ADMIN_AUTH_READY"],
         "session_key_source": SESSION_KEY_SOURCE,
         "scm_secret_key_configured": bool(str(os.environ.get("SCM_SECRET_KEY") or "").strip()),
         "admin_password_configured": bool(str(os.environ.get("SCM_ADMIN_PASSWORD") or "").strip()),
@@ -1730,7 +1770,7 @@ def _response_headers(response):
     # Static assets may be cached; API/data responses must stay fresh after imports.
     if request.path.startswith("/static/"):
         response.headers["Cache-Control"] = "public, max-age=3600"
-    elif request.path == "/" or request.path.startswith("/login") or request.path.startswith("/api/") or request.path.startswith("/admin/") or request.path.startswith("/aging/"):
+    elif request.path == "/" or request.path in {"/login", "/logout", "/health"} or request.path.startswith("/api/") or request.path.startswith("/admin/") or request.path.startswith("/aging/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"

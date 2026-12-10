@@ -38,22 +38,9 @@
     if (isAdmin && String(url).startsWith('/admin/') && (response.status === 401 || response.status === 403)) {
       let data = {};
       try { data = await response.clone().json(); } catch (_) {}
-      scheduleAdminRelogin(data.error || 'Admin access needs to be refreshed.');
+      if (data.reauth_required) scheduleAdminRelogin(data.error || 'Admin access needs to be refreshed.');
     }
     return response;
-  }
-
-  async function verifyAdminSession() {
-    if (!isAdmin) return;
-    try {
-      const response = await nativeFetch('/api/session', { credentials: 'same-origin', cache: 'no-store' });
-      const data = await response.json();
-      if (data.configuration_required) {
-        toast('Vercel Admin session setup is incomplete. Configure SCM_SECRET_KEY and redeploy.', false);
-        return;
-      }
-      if (!response.ok || !data.is_admin) scheduleAdminRelogin('Admin access needs to be refreshed. Please sign in again.');
-    } catch (_) {}
   }
 
   function responseFilename(response, fallbackName) {
@@ -197,7 +184,7 @@
     try {
       const response = await appFetch('/admin/clear-data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('form[action="/logout"] input[name="csrf_token"]')?.value || '' },
         body: JSON.stringify({ confirmation }),
       });
       let data = {};

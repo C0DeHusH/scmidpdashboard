@@ -6,8 +6,9 @@ import os
 from datetime import date, datetime
 from pathlib import Path
 
-from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_file, session, url_for
+from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_file, url_for
 
+from dashboard.auth import is_admin
 from .analytics import filtered_dataset, summarize, normalize_filters
 from .db import connect, init_db
 from .exporter import build_aging_report_xlsx, build_aging_source_format_xlsx
@@ -19,7 +20,7 @@ init_db()
 
 
 def _is_admin() -> bool:
-    return bool(session.get("is_admin"))
+    return is_admin()
 
 
 

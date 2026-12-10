@@ -10,6 +10,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import math
 import re
 
+from .branch_request import resolve_ads
 from .xlsx_reader import XlsxReader, excel_serial_to_date
 
 TARGET_KPIS = [
@@ -345,6 +346,7 @@ class DashboardStore:
                 "class_label": _clean(get(row, "CLASS")),
                 "brand": _clean(get(row, "BRAND")),
                 "avg_daily_sale": _num(get(row, "Avg. Daily Sale (Qty)")),
+                "imported_ads": _sales_qty(get(row, "Avg. Daily Sale (Qty)")),
                 "sales_3m": _sales_qty(get(row, "3Mo Sales Qty Total")),
                 "inventory": _num(get(row, "Inv. Qty Total")),
                 "doi": _ceil_doi(get(row, "DoI (Branch)")),
@@ -744,15 +746,17 @@ class DashboardStore:
             ]
         if not recs:
             return None
-        r = sorted(recs, key=lambda x: x["rank"])[0]
+        r = min(recs, key=lambda x: x["rank"])
+        ads, ads_source = resolve_ads(r.get("imported_ads", r["avg_daily_sale"]), r.get("sales_3m"))
         return {
             "branch": r["branch"], "area": r["area"], "brand": r["brand"] or "Unspecified", "model": r["model"],
             "class": f"Class {r['class']}" if r["class"] else r["class_label"],
-            "rank": r["rank"], "inventory": round(r["inventory"], 3),
+            "rank": r["rank"], "inventory": r["inventory"],
             "stock_status": r["stock_status"],
             "suggested_transfer": round(r["suggested_transfer"], 3),
             "doi": _ceil_doi(r["doi"]),
-            "avg_daily_sale": round(r["avg_daily_sale"], 6),
+            "avg_daily_sale": ads,
+            "ads_source": ads_source,
             "sales_3m": r.get("sales_3m"),
         }
 

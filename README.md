@@ -1,3 +1,11 @@
+# Version 2.49.7 — Admin authentication and Branch Request DOI corrections
+
+- Direct operational access is preserved from v2.49.6. Clear All Data remains Admin-only; Delivery Plan remains retired. Use upstream access protection or a trusted company network because imports, planning changes and exports are intentionally available to guests.
+- Admin sign-in requires `SCM_ADMIN_PASSWORD`; the former `admin123` fallback is disabled. Vercel also requires a dedicated random `SCM_SECRET_KEY` of at least 32 characters. Existing signed-in sessions require one fresh login after upgrade. Local first-time setup generates the credentials when requested; existing deployments should update `.env` or environment variables without deleting data.
+- Login and logout use session-bound CSRF protection; protected Admin writes require `X-CSRF-Token`. Unsafe cross-site browser requests are rejected. Session checks are shared with Motorcycle Aging. Failed logins are throttled per process (8 attempts in 60 seconds); production deployments should also use distributed upstream throttling.
+- Branch Request calculations use full imported ADS precision and consistent ceiling rounding for preview, request list, Excel and print. When imported ADS is invalid or non-positive but 90-day unit sales are positive, ADS is estimated as sales / 90 and the UI labels it. Zero-sales models display N/A rather than a fictitious number of days. Request quantity must be a positive whole unit count when added/exported.
+- See `AUDIT_v2.49.7.md` for workbook findings, file-level changes and verification limitations.
+
 # Version 2.49.6 — Direct operational access
 
 - All active tabs can be used without an Admin session. Branch Request Simulator: add/remove requests, select output branch, and export Excel (existing print endpoint also open). Management Order Plan: edit desktop/mobile planning fields, save shared plans, export Excel (existing print endpoint also open). Executive deck export and legacy Aging import links are also open. Unified Import remains open.

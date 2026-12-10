@@ -11,6 +11,8 @@ services:
         generateValue: true
       - key: SCM_ADMIN_PASSWORD
         sync: false
+      - key: SCM_COOKIE_SECURE
+        value: "1"
       - key: SCM_UTC_OFFSET_HOURS
         value: "8"
       - key: SCM_DATA_DIR

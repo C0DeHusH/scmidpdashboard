@@ -21,7 +21,7 @@ async function appFetch(url,options={}){
   const path=typeof url==='string'?url:(url?.url||'');
   if(isAdmin&&path.startsWith('/admin/')&&(response.status===401||response.status===403)){
     let data={};try{data=await response.clone().json()}catch(_){ }
-    if(data.reauth_required||String(data.error||'').toLowerCase().includes('admin'))scheduleAdminRelogin(data.error);
+    if(data.reauth_required)scheduleAdminRelogin(data.error);
   }
   return response;
 }
@@ -30,10 +30,10 @@ async function verifyAdminSession(){
   try{
     const r=await nativeFetch('/api/session',{credentials:'same-origin',cache:'no-store'});
     const d=await r.json();
-    if(d.configuration_required){toast('Vercel Admin session setup is incomplete. Configure SCM_SECRET_KEY and redeploy.',false);return false}
+    if(d.configuration_required){toast('Admin sign-in is not configured. Check SCM_ADMIN_PASSWORD and SCM_SECRET_KEY.',false);return false}
     if(!r.ok||!d.is_admin){scheduleAdminRelogin('Admin access needs to be refreshed. Please sign in again.');return false}
     return true;
-  }catch(_){return true}
+  }catch(_){toast('Unable to verify Admin session. Please try again.',false);return false}
 }
 async function fetchJson(url,options={},requestKey=''){
   let controller=null;
@@ -51,7 +51,7 @@ function responseFilename(response,fallbackName){const cd=response.headers.get('
 async function downloadResponse(response,fallbackName){const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=responseFilename(response,fallbackName);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function openClearDataModal(){if(!isAdmin)return;const m=$('#clearDataModal'),i=$('#clearDataConfirmation');if(!m)return;if(i)i.value='';m.classList.remove('hidden');m.classList.add('flex');setTimeout(()=>i?.focus(),30)}
 function closeClearDataModal(){const m=$('#clearDataModal');if(!m)return;m.classList.add('hidden');m.classList.remove('flex')}
-async function clearAllUserData(){if(!(await verifyAdminSession()))return;const confirmation=String($('#clearDataConfirmation')?.value||'').trim();if(confirmation!=='CLEAR DATA'){toast('Type CLEAR DATA exactly to confirm.',false);return}const btn=$('#confirmClearDataBtn');if(btn){btn.disabled=true;btn.textContent='Clearing…'}try{const r=await appFetch('/admin/clear-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmation})});const d=await r.json();if(!r.ok){toast(d.error||'Clear Data failed.',false);return}localStorage.removeItem('scm_weekly_schedule_collapsed');localStorage.removeItem('scm_allocation_import_collapsed');closeClearDataModal();toast(d.message||'All user data cleared.');setTimeout(()=>window.location.reload(),700)}finally{if(btn){btn.disabled=false;btn.textContent='Clear All Data'}}}
+async function clearAllUserData(){if(!(await verifyAdminSession()))return;const confirmation=String($('#clearDataConfirmation')?.value||'').trim();if(confirmation!=='CLEAR DATA'){toast('Type CLEAR DATA exactly to confirm.',false);return}const btn=$('#confirmClearDataBtn');if(btn){btn.disabled=true;btn.textContent='Clearing…'}try{const r=await appFetch('/admin/clear-data',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.querySelector('form[action="/logout"] input[name="csrf_token"]')?.value||''},body:JSON.stringify({confirmation})});const d=await r.json();if(!r.ok){toast(d.error||'Clear Data failed.',false);return}localStorage.removeItem('scm_weekly_schedule_collapsed');localStorage.removeItem('scm_allocation_import_collapsed');closeClearDataModal();toast(d.message||'All user data cleared.');setTimeout(()=>window.location.reload(),700)}catch(err){toast(err.message||'Clear Data failed.',false)}finally{if(btn){btn.disabled=false;btn.textContent='Clear All Data'}}}
 function roundHalfUp(v){const n=Number(v);if(!Number.isFinite(n))return null;return Math.sign(n)*Math.floor(Math.abs(n)+0.5)}
 function fmt(v){const n=roundHalfUp(v);return n===null?'—':String(n)}
 function ceilDoi(v){const n=Number(v);return Number.isFinite(n)?String(Math.ceil(Math.max(0,n))):'—'}
@@ -229,8 +229,24 @@ function initModelCombo(id,listId,getOptions,onType,onChoose){
 }
 function refreshSimDropdown(){modelCombos.get('simModel')?.refresh()}
 async function loadModel(){state.model=null;calcNewDoi();const branch=$('#simBranch').value,brand=$('#simBrand')?.value||'All Brands',model=$('#simModel').value.trim();if(!branch||!model){state.model=null;$('#modelSnapshot').innerHTML='';calcNewDoi();return}const exact=(state.requestBuilderModels||[]).find(x=>String(x).toLowerCase()===model.toLowerCase());if(!exact){state.model=null;$('#modelSnapshot').innerHTML='<div class="col-span-2 rounded-xl border border-slate-800 px-3 py-4 text-xs text-slate-500">Type a model or choose one from the dropdown suggestions.</div>';calcNewDoi();return}if(exact!==model)$('#simModel').value=exact;try{const d=await fetchJson(`/api/model?branch=${encodeURIComponent(branch)}&brand=${encodeURIComponent(brand)}&model=${encodeURIComponent(exact)}`,{},'sim-model');if(!d||$('#simBranch').value!==branch||($('#simBrand')?.value||'All Brands')!==brand||$('#simModel').value!==exact)return;state.model=d;renderModel()}catch(err){toast(err.message||'Unable to load model.',false)}}
-function renderModel(){const m=state.model;if(!m)return;$('#modelSnapshot').innerHTML=miniCard('Inventory',fmt(m.inventory))+miniCard('3 Months Sales (Qty)',salesText(m.sales_3m))+miniCard('Avg. Daily Sale (Qty)',adsText(m.avg_daily_sale))+miniCard('Class',m.class||'—')+miniCard('Stock Status',m.stock_status||'—')+miniCard('Suggested Transfer',fmt(m.suggested_transfer))+miniCard('Current DoI',ceilDoi(m.doi),' d');calcNewDoi()}
-function calcNewDoi(){const m=state.model,q=Number($('#requestQty').value||0);if(!m){$('#newDoi').textContent='—';return}$('#newDoi').textContent=m.avg_daily_sale>0?`${ceilDoi((m.inventory+q)/m.avg_daily_sale)} days`:'N/A (no ADS)'}
+function renderModel(){const m=state.model;if(!m)return;$('#modelSnapshot').innerHTML=miniCard('Inventory',fmt(m.inventory))+miniCard('3 Months Sales (Qty)',salesText(m.sales_3m))+miniCard(m.ads_source==='sales_90d'?'Avg. Daily Sale (90-day estimate)':'Avg. Daily Sale (Qty)',adsText(m.avg_daily_sale))+miniCard('Class',m.class||'—')+miniCard('Stock Status',m.stock_status||'—')+miniCard('Suggested Transfer',fmt(m.suggested_transfer))+miniCard('Current DoI',ceilDoi(m.doi),' d');calcNewDoi()}
+function projectedDoi(model,quantity){
+  if(!model||model.inventory===null||model.inventory===undefined||model.avg_daily_sale===null||model.avg_daily_sale===undefined)return null;
+  const inv=Number(model.inventory),qty=Number(quantity),ads=Number(model.avg_daily_sale);
+  if(![inv,qty,ads].every(Number.isFinite)||qty<0||ads<=0)return null;
+  const days=Math.max(0,inv+qty)/ads;
+  if(!Number.isFinite(days))return null;
+  const nearest=Math.round(days);
+  return Math.abs(days-nearest)<=1e-9?nearest:Math.ceil(days);
+}
+function calcNewDoi(){
+  const m=state.model,q=Number($('#requestQty').value||0),el=$('#newDoi');
+  if(!m){el.textContent='—';el.title='';return}
+  if(!Number.isSafeInteger(q)||q<0){el.textContent='Invalid quantity';return}
+  const days=projectedDoi(m,q);
+  el.textContent=days!==null?`${days} days`:m.ads_source==='no_sales'?'N/A (zero sales)':'N/A (no valid ADS)';
+  el.title=m.ads_source==='sales_90d'?'ADS estimated from imported 90-day unit sales.':days===null?'A positive average daily sales rate is required.':'';
+}
 async function populateModels(resetBrand=false){state.model=null;state.requestBuilderModels=[];refreshSimDropdown();$('#modelSnapshot').innerHTML='';calcNewDoi();const branch=$('#simBranch').value,brandEl=$('#simBrand'),modelEl=$('#simModel'),previousModel=String(modelEl?.value||'').trim();let brand=resetBrand?'All Brands':String(brandEl?.value||'All Brands');try{const d=await fetchJson(`/api/branch-models?branch=${encodeURIComponent(branch)}&brand=${encodeURIComponent(brand)}`,{},'sim-models');if(!d)return;const brands=['All Brands',...(d.brands||[])];if(brandEl){brandEl.innerHTML=optionHtml(brands);if(!brands.includes(brand))brand='All Brands';brandEl.value=brand}state.requestBuilderModels=d.models||[];const exactPrevious=state.requestBuilderModels.find(x=>String(x).toLowerCase()===previousModel.toLowerCase());if(modelEl)modelEl.value=exactPrevious||'';refreshSimDropdown();state.model=null;if(exactPrevious)await loadModel();else{$('#modelSnapshot').innerHTML='';calcNewDoi()}}catch(err){toast(err.message||'Unable to load branch models.',false)}}
 function renderRequest(){
   const tb=$('#requestTable'),empty=$('#requestEmpty'),selector=$('#requestOutputBranch'),hint=$('#requestBranchHint');
@@ -391,7 +407,7 @@ $('#managementResetBtn').onclick=()=>{$('#managementBrandFilter').value='All Bra
   const clearDataModal=$('#clearDataModal');if($('#clearAllDataBtn'))$('#clearAllDataBtn').onclick=openClearDataModal;if($('#cancelClearDataBtn'))$('#cancelClearDataBtn').onclick=closeClearDataModal;if($('#confirmClearDataBtn'))$('#confirmClearDataBtn').onclick=clearAllUserData;if(clearDataModal)clearDataModal.onclick=e=>{if(e.target===clearDataModal)closeClearDataModal()};if($('#clearDataConfirmation'))$('#clearDataConfirmation').onkeydown=e=>{if(e.key==='Enter')clearAllUserData()};
   }
   if($('#pptBtn'))$('#pptBtn').onclick=async()=>{$('#adminActionsMenu')?.classList.add('hidden');const btn=$('#pptBtn'),label=btn?.querySelector('.sidebar-label'),oldText=label?.textContent||'Export Deck';const area=$('#areaFilter').value,branch=$('#branchFilter').value,reorderBrand=state.reorderBrandFilter||'All Brands';if(btn)btn.disabled=true;if(label)label.textContent='Generating Deck…';toast('Generating the executive PowerPoint deck…');try{const r=await appFetch(`/api/export/pptx?area=${encodeURIComponent(area)}&branch=${encodeURIComponent(branch)}&reorder_brand=${encodeURIComponent(reorderBrand)}`);if(!r.ok){let e={};try{e=await r.json()}catch(_){ }toast(e.error||'PowerPoint export failed.',false);return}await downloadResponse(r,'SCM_Executive_Review.pptx');toast('PowerPoint deck generated successfully.')}catch(err){toast('PowerPoint export failed. '+(err?.message||''),false)}finally{if(btn)btn.disabled=false;if(label)label.textContent=oldText}};
-  if($('#addRequest'))$('#addRequest').onclick=()=>{const m=state.model,q=Number($('#requestQty').value||0);if(!m||q<=0){toast('Enter a request quantity greater than zero.',false);return}const nd=m.avg_daily_sale>0?(m.inventory+q)/m.avg_daily_sale:'N/A';state.requests.push({...m,requested_qty:q,new_doi:nd,remarks:$('#remarks').value.trim()});renderRequest();toast(`Request line added for ${m.branch}.`);$('#remarks').value=''};
+  if($('#addRequest'))$('#addRequest').onclick=()=>{const m=state.model,q=Number($('#requestQty').value||0);if(!m||!Number.isSafeInteger(q)||q<=0){toast('Enter a positive whole-unit request quantity.',false);return}const nd=projectedDoi(m,q)??'N/A';state.requests.push({...m,requested_qty:q,new_doi:nd,remarks:$('#remarks').value.trim()});renderRequest();toast(`Request line added for ${m.branch}.`);$('#remarks').value=''};
   if($('#requestOutputBranch'))$('#requestOutputBranch').onchange=e=>{state.requestOutputBranch=e.target.value||''};
   if($('#downloadRequest'))$('#downloadRequest').onclick=async()=>{const payload=selectedRequestOutput();if(!payload)return;const r=await appFetch('/api/export/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){toast(await responseErrorMessage(r,'Branch Request Excel export failed.'),false);return}await downloadResponse(r,`Branch_Request_${payload.branch.replaceAll(' ','_')}.xlsx`)};
 init().catch(e=>{console.error(e);toast('Dashboard failed to initialize: '+e.message,false)});
