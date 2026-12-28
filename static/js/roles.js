@@ -34,8 +34,8 @@
  function choose(){
   const r=directory.find(x=>x.name===list.value);
   name.value=r?.name||'';name.readOnly=!!r;role.value=r?.role||'guest';status.value=r&&!r.enabled?'no':'yes';
-  pw.value='';pw.required=!r;msg.textContent='';
-  id('accountHint').textContent=r?'Leave blank to keep the password. Saving signs this user out on other sessions.':'Use 6–256 characters. Give each person a separate account.';
+  pw.value='';pw.disabled=!!r?.managed;pw.required=!r;msg.textContent='';
+  id('accountHint').textContent=r?.managed?'Password managed by your hosting provider. Change the matching environment secret and restart.':r?'Leave blank to keep the password. Saving signs this user out on other sessions.':'Use 6–256 characters. Give each person a separate account.';
   id('userSave').textContent=r?'Update access':'Create user';
  }
  async function sync(body){
@@ -95,6 +95,12 @@
  id('visibilityTab').onclick=()=>switchPanel(true);
  id('manageUsers').onclick=()=>{switchPanel(false);dialog.showModal();sync();previous=null;grid.replaceChildren();visibility()};
  id('usersClose').onclick=()=>dialog.close();dialog.onclose=()=>pw.value='';
+ dialog.querySelectorAll('[data-restore]').forEach(button=>button.onclick=()=>{
+  const account=button.dataset.restore;
+  list.value=directory.some(x=>x.name===account)?account:'';
+  choose();name.value=account;name.readOnly=true;role.value=account;status.value='yes';
+  if(!pw.disabled){pw.required=true;pw.focus();id('accountHint').textContent='Enter a new password of 6–256 characters. Saving enables this account.';}
+ });
  list.onchange=choose;
  id('userForm').onsubmit=e=>{e.preventDefault();sync({create:!list.value,name:name.value,role:role.value,enabled:status.value==='yes',password:pw.value})};
 })();

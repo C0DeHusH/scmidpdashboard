@@ -33,7 +33,7 @@ from dashboard.cloud_state import VercelBlobState
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
 DATA_FILE = BASE / "data" / "MC_Dashboard_IMPORT.xlsx"
-APP_VERSION = "2.55.1"
+APP_VERSION = "2.56.0"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -134,7 +134,7 @@ def _persist_small_state(path: Path, payload: bytes) -> None:
 
 store = DashboardStore(
     None if EMPTY_STATE_MARKER.exists()
-    else (ACTIVE_IMPORT if ACTIVE_IMPORT.exists() else DATA_FILE)
+    else (ACTIVE_IMPORT if ACTIVE_IMPORT.exists() else DATA_FILE if DATA_FILE.exists() else None)
 )
 delivery_store = DeliveryStore(
     BASE / "data" / "delivery_master.json",

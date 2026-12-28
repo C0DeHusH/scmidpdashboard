@@ -361,7 +361,7 @@ def build_aging_report_xlsx(
         ("91+ Day Units", summary.get("aged_90", 0), 6),
         ("91+ Exposure", float(summary.get("aged_90_pct", 0)) / 100, 8),
         ("91+ Aged Value", _money(summary.get("aged_90_value", 0)), 7),
-        ("180+ Day Units", summary.get("aged_180", 0), 6),
+        ("181+ Day Units", summary.get("aged_180", 0), 6),
         ("366+ Day Units", summary.get("aged_365", 0), 6),
         ("Healthy ≤90", summary.get("healthy_qty", 0), 6),
         ("Oldest Unit (Days)", summary.get("oldest", 0), 6),
@@ -490,7 +490,7 @@ def build_aging_report_xlsx(
         _row(3, [_cell("A3", "Use this sheet to compare aging exposure, capital at risk, severity, and branch coverage by Area.", 22)], height=20),
         _row(5, [_cell(f"{_col_letter(i)}5", h, 9) for i, h in enumerate([
             "Rank", "Area", "Exposure", "Branches", "Units", "Inventory Value", "Avg Age",
-            "91+ Units", "91+ %", "Aged Value", "180+ Units", "366+ Units", "Oldest Days"
+            "91+ Units", "91+ %", "Aged Value", "181+ Units", "366+ Units", "Oldest Days"
         ], start=1)], height=24),
     ]
     area_merges = ["A1:M1", "A2:M2", "A3:M3"]

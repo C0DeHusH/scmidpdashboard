@@ -1,15 +1,25 @@
 """Role access for a single running dashboard instance."""
 import os, secrets, time, json, threading
 from flask import request, jsonify, g
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 def install(app, root):
     sessions, attempts, lock = {}, {}, threading.Lock()
     cookie = 'scm_access'
+    names=('superadmin','admin','warehouse')
+    # Hash explicit hosting secrets once, never copy them into the repository or user directory.
+    secrets_by_name={}
+    for name in names:
+        variable='SCM_'+name.upper()+'_PASSWORD'
+        value=os.environ.get(variable)
+        if value is not None:
+            if not 6<=len(value)<=256 or not value.strip():
+                raise RuntimeError(variable+' must contain 6–256 characters.')
+            secrets_by_name[name]=generate_password_hash(value)
     def credentials():
         path = root / '.scm_roles.json'
         data = json.loads(path.read_text()) if path.exists() else {}
-        return {r: os.getenv('SCM_'+r.upper()+'_HASH') or data.get(r) for r in ('admin','warehouse')}
+        return {r: secrets_by_name.get(r) or os.getenv('SCM_'+r.upper()+'_HASH') or data.get(r) for r in names}
 
     from . import workspaces
     visible=workspaces.register(app,root,lock)
@@ -25,6 +35,9 @@ def install(app, root):
                 sessions.pop(token,None)
                 role = 'guest'
                 name = ''
+        g.is_superadmin = role=='superadmin'
+        if g.is_superadmin:
+            role='admin'
         g.scm_role = role
         g.scm_user = name
         g.workspaces = visible(role)
@@ -56,7 +69,7 @@ def install(app, root):
 
     @app.context_processor
     def role_context():
-        return {'workspaces':g.workspaces,'scm_role':getattr(g,'scm_role','guest'),'scm_user':getattr(g,'scm_user','')}
+        return {'is_superadmin':g.is_superadmin,'workspaces':g.workspaces,'scm_role':getattr(g,'scm_role','guest'),'scm_user':getattr(g,'scm_user','')}
 
     @app.post('/access/enter')
     def access_enter():

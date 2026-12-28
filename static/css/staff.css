@@ -87,3 +87,26 @@ dialog.staff-dialog header p{color:#dceaff!important;font-size:13px}
 .column-picker label:hover,.column-picker label:focus-within{box-shadow:inset 0 0 0 40px #548bfa1c}
 :is(#weeklyPanel,#worksheetPanel) .column-picker input[type=checkbox]{appearance:auto;accent-color:#2866df;cursor:pointer;min-width:16px;width:16px;min-height:16px!important;height:16px!important;margin:0;padding:0}
 .allocation-table[hidden]{display:none!important}
+.age-overview{font-size:13px;color:var(--text,#e2e8f0);font-variant-numeric:tabular-nums}
+.age-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.age-heading :is(a,button){display:inline-block;border-radius:8px;padding:8px 11px;font-weight:700;background:#2461c8;color:white;margin:3px}
+.age-heading button{background:#506486}
+.age-totals,.age-pair{display:grid;grid-template-columns:1fr 1fr 1.45fr 1fr;gap:12px;margin-top:12px}
+.age-pair{grid-template-columns:1fr 1.1fr}
+.age-overview article{background:var(--surface,#102039);border:1px solid #8b9ebf40;border-radius:14px;padding:15px;min-width:0}
+.age-totals article{border-top:3px solid #4186dd;font-weight:700}
+.age-totals article:nth-child(2),.age-totals article:nth-child(3){border-top-color:#efb135}
+.age-totals article:last-child{border-top-color:#df5467}
+.age-totals b{display:block;font-size:clamp(18px,1.55vw,28px);margin:5px 0;overflow-wrap:anywhere}
+.age-totals small,.age-overview p{font-size:12px;opacity:.83;font-weight:500}
+.age-pair h2{font-size:16px;font-weight:800}
+.age-pair article>div{overflow:auto;margin-top:12px}
+.age-pair table{width:100%;text-align:right;white-space:nowrap}
+.age-pair :is(th,td){padding:9px 6px;border-bottom:1px solid #859abb38;height:41px}
+.age-pair :is(th,td):first-child{text-align:left}
+.age-pair th{font-size:11px;text-transform:uppercase;opacity:.8}
+.age-pair a{color:#79baff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+html[data-theme=light] .age-pair a{color:#144fb1}
+.age-pair i{display:block;height:4px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--fill),#8296ac30 var(--fill))}
+@media(max-width:1240px){.age-pair{grid-template-columns:1fr}.age-totals{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.age-overview article{padding:10px}.age-totals article:nth-child(3){grid-column:1/-1;grid-row:2}.age-totals article:last-child{grid-column:1/-1}}

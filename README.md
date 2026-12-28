@@ -1,4 +1,41 @@
-# SCM IDP Control Tower v2.55.1
+# SCM IDP Control Tower v2.56.0
+
+## Manual GitHub upload and first sign-in
+
+1. Back up the existing server data folder, including hidden files, before upgrading. Use a fresh private GitHub repository or clean deployment branch. Existing files are not removed by an upload. Never upload the private workbook, logs, database, uploads folder, passwords or .env. If secrets were committed previously, rotate them.
+2. Extract the deployment ZIP. From the extracted folder, drag its files and folders into GitHub’s **Add file → Upload files** page. Keep app.py, requirements.txt and render.yaml at the repository root. Keep dashboard, templates, static and data intact. Commit the upload. The ZIP itself is not a runnable repository.
+3. Connect the repository to a Python web host with persistent storage. GitHub Pages cannot run this Flask application. For Render, use the included render.yaml as a Blueprint. Review hosting and persistent disk charges before creating the service. For an existing Python host, use the build and start commands below. Set SCM_DATA_DIR to a writable directory on the persistent volume, outside the repository. The blueprint mounts /var/data and uses /var/data/scm.
+4. In the hosting service’s private environment settings set **SCM_SUPERADMIN_PASSWORD** to a unique password of 6–256 characters. Use a long random password. Set SCM_SECURE_COOKIE=1 for HTTPS. Restart the service. Keep one instance and one worker. Sessions are in memory and end at restart. Use the same disk when redeploying.
+5. Open the hosted application over HTTPS. Sign in with username **superadmin** and the password entered on the host. Open **User Access → Accounts → Set up / reset Admin**, enter a different password and save. Repeat for Warehouse. Sign out and test **admin** and **warehouse**. No shared default password is installed.
+6. Review **User Access → Workspace visibility** before importing any sensitive data. By default anyone who can reach the site can view Allocation as Guest. Hide Guest tabs or restrict the site to the organization before loading confidential records.
+7. On a new installation use **Data Operations → Data Import** to upload the private consolidated workbook inside the running system. The separate baseline workbook is historical. Prefer a more recent operational workbook if available. It refreshes inventory, KPI and aging data. It cannot restore weekly plans, user accounts, delivery logs or archives. Those require the existing private server folder.
+
+### Manual host commands
+
+Build with Python 3.11 or 3.12 and the following command.
+
+```sh
+python -m pip install -r requirements.txt
+```
+
+Start the web service with the following command.
+
+```sh
+gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180
+```
+
+### Troubleshooting sign-in
+
+- Run `python verify_install.py` in the hosting console to check the active credential sources. This does not print passwords. If the data directory is temporary, accounts and updates can disappear on redeploy.
+- Hosting variables belong on the running web service. GitHub account passwords and repository secrets are not automatically used by the application.
+- Optional SCM_ADMIN_PASSWORD and SCM_WAREHOUSE_PASSWORD set host-managed passwords. For any built-in account the matching _PASSWORD takes precedence over a legacy Werkzeug _HASH. A hash setting expects a complete hash, never a plain password. Host credentials override stored passwords. Enabled status and role assignments still apply. Use the setup buttons to re-enable an account or restore its intended role. To switch to in-app password management, remove both host settings for that account, restart and reset the password as Superadmin.
+- Superadmin is reserved for the server operator. Change its password on the host and restart. When configured, Superadmin alone can create or change Admin accounts. Admin retains management of Warehouse and Guest accounts, workspaces and planning. Only Warehouse records delivery updates.
+- Local Windows setup uses run_windows.bat. On other systems use configure_roles.py followed by app.py. Keep .scm_roles.json, .scm_users.json, .scm_workspaces.json and operational files private. Resetting local roles replaces all three built-in passwords. Hosted settings still take precedence.
+- After eight failed attempts from one network address, wait five minutes. A successful login followed by an immediate return to Guest can indicate a blocked cookie, non-HTTPS access with secure cookies, or multiple workers.
+
+## Reading the aging report
+
+Choose Branch age for time since creation at the branch or Company age for time since incoming receipt. The four age ranges are mutually exclusive. The 91+ total includes all three older bands. Select a band to open the filtered unit list or select a branch to review its inventory. Branch rankings use quantities aged 91 days or more. The percentage uses each branch’s total. Download analysis opens the management workbook on Executive Summary. The existing unit export preserves the source layout.
 
 ## Workspace access
 
@@ -30,20 +67,6 @@ Choose Maximize table on the weekly monitoring grid or Admin worksheet. Show fil
 
 Download Template includes Allocation Date in column G. Use an Excel date, YYYY-MM-DD or MM/DD/YYYY. Older files without this column still work. A draft export includes the original date. Pending quantities retain their original date in the next week. For incremental imports, a different date on an already dated branch/model allocation creates a separate line.
 
-## Upgrade and sign in
-
-Back up the operational uploads folder and .env. Extract this release into a new folder. When upgrading, copy the previous operational uploads directory and .env into the new installation, replacing the bundled example state. If SCM_DATA_DIR already points to an external persistent directory, keep that setting. Only run one version against that directory at a time.
-
-On Windows, run run_windows.bat. Initial setup prompts the server operator for distinct Admin and Warehouse passwords (6–256 characters). Typing is hidden. The dashboard opens in Guest mode. Select Sign in in the sidebar to use staff controls. Sign out on shared computers. For a password reset, stop the app, run .venv\\Scripts\\python.exe configure_roles.py from the project folder and restart.
-
-On other systems install requirements.txt, run python configure_roles.py and then python app.py. Keep .scm_roles.json private. No preset staff passwords are shipped. Staff sessions expire after eight hours or a process restart. The initial account names are admin and warehouse. Existing v2.55.1 passwords continue to work. Choose Sign in and enter the username and password.
-
-## Admin user access
-
-Choose User Access in the sidebar to create an account, assign Guest, Warehouse or Admin, disable or reactivate a user, or set a new password. Leave the password blank when updating access only. A different administrator must change your own role or disable your account. Updated accounts are signed out of other sessions. Disabling an account still allows public Guest viewing. New Warehouse entries include the username in the delivery log.
-
-Back up .scm_workspaces.json, .scm_users.json and .scm_roles.json in the data directory. Only the server operator should have file access. Running configure_roles.py resets the two original accounts and preserves other named users. Environment-provided passwords are managed on the server.
-
 ## Distribution monitoring and weekly sheets
 
 The monitoring grid follows the supplied distribution layout from Model through Branch Comment. Use horizontal scrolling for all 18 fields plus the delivery log. The model stays visible. The weekly view shows Monday through Saturday. The following week starts seven calendar days later. Lead time uses the difference between delivery and allocation dates in calendar days. Missing dates leave lead time blank. Reversed dates display Check dates.
@@ -68,6 +91,6 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Admin Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives and role credentials survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.55.1.
+Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.56.0.
 
 The AUDIT files describe older releases. Run python -m unittest discover -s tests to verify the current version.

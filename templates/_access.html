@@ -3,7 +3,7 @@
 <div class="role-box" aria-label="Account">
  <div class="account-profile" title="{{ signed or 'Guest' }} · {{ scm_role|default('guest')|title }}">
   <span class="account-avatar" aria-hidden="true">{{ (signed or 'G')[:1]|upper }}</span>
-  <div class="account-copy"><strong>{{ signed or 'Guest' }}</strong><span>{{ scm_role|default('guest')|title if signed else 'View only' }}</span></div>
+  <div class="account-copy"><strong>{{ signed or 'Guest' }}</strong><span>{{ 'Superadmin' if is_superadmin else scm_role|default('guest')|title if signed else 'View only' }}</span></div>
  </div>
  <div class="account-controls">
  {% if scm_role == 'admin' %}<button type="button" id="manageUsers" title="User access" aria-label="User access"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 4 5v2"/></svg><span>User access</span></button>{% endif %}
@@ -12,7 +12,7 @@
 </div>
 <dialog class="staff-dialog" id="roleDialog" aria-labelledby="signTitle">
  <form id="roleForm">
-  <header><small>SCM CONTROL TOWER</small><h2 id="signTitle">Staff sign in</h2><p>Use your Admin or Warehouse account.</p></header>
+  <header><small>SCM CONTROL TOWER</small><h2 id="signTitle">Staff sign in</h2><p>Enter your assigned username and password.</p></header>
   <div class="staff-fields">
    <label>Username<input id="roleName" required autofocus autocomplete="username" placeholder="Enter username" maxlength="50"></label>
    <label for="rolePassword">Password</label>
@@ -23,7 +23,7 @@
  </form>
 </dialog>
 {% if scm_role == 'admin' %}
-<dialog id="usersDialog">
+<dialog id="usersDialog" data-owner="{{ 1 if is_superadmin else 0 }}">
  <div class="userHead"><h2>User Access</h2><button type="button" id="usersClose">Close</button></div>
  <div class="access-switch">
   <button type="button" id="accountTab" aria-pressed="true">Accounts</button>
@@ -31,6 +31,10 @@
  </div>
  <section id="accountsPanel">
  <p>Guest can view and filter. Warehouse records deliveries. Admin manages allocations and users.</p>
+ {% if is_superadmin %}
+ <div class="access-switch"><button type="button" data-restore="admin">Set up / reset Admin</button><button type="button" data-restore="warehouse">Set up / reset Warehouse</button></div>
+ <p>Choose an account, enter a new password and save. Server-managed passwords must be changed on the host.</p>
+ {% endif %}
  <label>Account<select id="accountList"></select></label>
  <form id="userForm">
  <label>Username<input id="accountName" required maxlength="50" autocomplete="off"></label>

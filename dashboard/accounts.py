@@ -5,12 +5,24 @@ from werkzeug.security import generate_password_hash
 
 def register(app, root, lock, sessions, credentials):
     path=root/'.scm_users.json'
+    def managed(name):
+        return name in ('superadmin','admin','warehouse') and any(
+            os.getenv('SCM_'+name.upper()+suffix) for suffix in ('_PASSWORD','_HASH'))
     def users():
         records={name:dict(role=name,enabled=True,hash=h) for name,h in credentials().items() if h}
         if path.exists(): records.update(json.loads(path.read_text(encoding='utf8')))
+        # Only the dedicated host credential may grant Superadmin access.
+        records.pop('superadmin',None)
+        for name,h in credentials().items():
+            if not h:continue
+            if name=='superadmin':
+                records[name]=dict(role=name,enabled=True,hash=h)
+            elif managed(name):
+                records[name]['hash']=h
         return records
     def public(records):
-        return [{'name':k,'role':v['role'],'enabled':v['enabled']} for k,v in sorted(records.items())]
+        return [{'name':k,'role':v['role'],'enabled':v['enabled'],'managed':managed(k)}
+                for k,v in sorted(records.items()) if k!='superadmin']
     @app.route('/access/users',methods=['GET','POST'])
     def account_directory():
         if g.scm_role!='admin':return jsonify(error='Admin access required.'),403
@@ -23,6 +35,11 @@ def register(app, root, lock, sessions, credentials):
             role=body.get('role')
             enabled=body.get('enabled')
             password=body.get('password','')
+            if name=='superadmin' or role=='superadmin':
+                return jsonify(error='Superadmin is managed only by the server operator.'),403
+            if 'superadmin' in records and not g.is_superadmin and (
+                    name=='admin' or role=='admin' or records.get(name,{}).get('role')=='admin'):
+                return jsonify(error='Sign in as Superadmin to manage administrator accounts.'),403
             if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,49}',name) or name=='guest':
                 return jsonify(error='Use 3–50 letters, numbers, dots, hyphens or underscores. Guest is reserved.'),400
             if role not in ('guest','warehouse','admin') or type(enabled)!=bool:
@@ -33,7 +50,7 @@ def register(app, root, lock, sessions, credentials):
                 return jsonify(error='Another administrator must change your own access.'),400
             if not isinstance(password,str) or ((password or name not in records) and (not 6<=len(password)<=256 or not password.strip())):
                 return jsonify(error='Use a password of 6–256 characters.'),400
-            if name in ('admin','warehouse') and password and os.getenv('SCM_'+name.upper()+'_HASH'):
+            if password and managed(name):
                 return jsonify(error='This password is configured by the server environment.'),400
             overrides=json.loads(path.read_text()) if path.exists() else {}
             value=dict(role=role,enabled=enabled)
