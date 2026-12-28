@@ -122,6 +122,7 @@
     <p id="workspaceHeroSubtitle" class="workspace-subtitle">Network inventory health, stock-out exposure, replenishment priorities, and distribution execution in one decision workspace.</p>
   </div>
   <div class="workspace-hero-meta">
+    {% if g.public %}<a class="workspace-chip" href="/login">Guest · Sign in</a>{% elif g.warehouse %}<span class="workspace-chip">Warehouse · {{g.username}}</span>{% endif %}
     <span class="workspace-chip"><span class="workspace-chip-dot"></span>Local Control Tower</span>
 {% if 'dashboard' in g.modules %}
     <span id="workspaceDataChip" class="workspace-chip status-empty"><span class="workspace-chip-dot"></span><strong>Checking Data</strong></span>
@@ -310,7 +311,7 @@
 
 {% if 'allocation' in g.modules %}
 <script src="/static/js/table-view.js?v=2564"></script>
-<script src="/static/js/weekly.js?v=2570"></script>
+<script src="/static/js/weekly.js?v=2580"></script>
 
 <script src="/static/js/allocation.js?v=2564"></script>
 {% endif %}

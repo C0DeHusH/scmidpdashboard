@@ -26,13 +26,13 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 <p>In Vercel, check your project’s environment variables and private Blob storage connection. After saving any changes, redeploy the application.</p>
 <a href="/login">Retry sign-in</a> · <a href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel Dashboard</a></article>
 {% elif login %}
-<article><h1>Sign in</h1><p>Use your staff or guest account.</p>
+<article><h1>Sign in</h1><p>Sign in with your assigned account.</p>
 <form method="post"><label>Username<input name="username" autocomplete="username" required autofocus maxlength="40"></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-<button>Sign in</button></form></article>
+<button>Sign in</button></form>{% if public_enabled %}<p><a href="/">Continue as guest</a></p>{% endif %}</article>
 {% else %}
 <h1>Accounts</h1>
-<p>Administrators manage accounts, imports and resets. Staff can save changes in assigned modules. Guests can view and download reports in their assigned modules.</p>
+<p>Administrators manage accounts, imports and resets. Staff can save changes in assigned modules. Named guests can view and download assigned reports. Warehouse can update deliveries and view Aging.</p>
 {% if request.args.saved %}<p class="ok" role="status">Saved settings for {{request.args.saved}}.</p>{% endif %}
 {% for u in [none] + users %}
 <details {{'open' if not u and not request.args.saved}}>
@@ -46,7 +46,7 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 <div class="grid">
 <label>Username<input name="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,39}" value="{{u.username if u}}" {{'readonly' if u}}></label>
 <label>{{'Reset password (optional)' if u else 'Password'}}<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="At least 12 characters" {{'required' if not u}}></label>
-<label>Role<select name="role">{% for role in ['guest','staff','admin'] %}<option value="{{role}}" {{'selected' if u and role==u.role}}>{{role|title}}</option>{% endfor %}</select></label>
+<label>Role<select name="role">{% for role in ['guest','warehouse','staff','admin'] %}<option value="{{role}}" {{'selected' if u and role==u.role}}>{{role|title}}</option>{% endfor %}</select></label>
 </div>
 <label><input type="checkbox" name="enabled" {{'checked' if not u or u.enabled}}> Active account</label>
 <fieldset><legend>Modules to display and allow</legend><div class="grid">
@@ -59,7 +59,7 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 <script>
 for(const form of document.querySelectorAll('.edit')){
  const role=form.elements.role, group=form.querySelector('fieldset');
- role.onchange=()=>{group.hidden=group.disabled=role.value==='admin';form.querySelector('.all').hidden=!group.hidden};
+ role.onchange=()=>{group.hidden=group.disabled=['admin','warehouse'].includes(role.value);const info=form.querySelector('.all');info.hidden=!group.hidden;info.textContent=role.value==='warehouse'?'Warehouse can view Allocation and Aging and save delivery updates only.':'Administrators have access to all modules.'};
  role.onchange();
  form.onsubmit=e=>{if(!group.disabled&&!group.querySelector(':checked')){e.preventDefault();alert('Select at least one module.')}};
 }

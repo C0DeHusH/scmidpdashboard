@@ -1,7 +1,7 @@
 <section class="age-overview">
  <div class="age-heading"><strong>{{ as_of }} · {{ basis|title }} age · {{ summary.branch_count }} branches</strong>
  <div><button type="button" data-open-column-guide>Column guide</button>
- {% if row_count %}<a href="{{ url_for('aging.export_xlsx',overview=1,as_of=as_of,basis=basis,**filters) }}">Download analysis (.xlsx)</a>{% endif %}</div></div>
+ {% if row_count and not g.limited %}<a href="{{ url_for('aging.export_xlsx',overview=1,as_of=as_of,basis=basis,**filters) }}">Download analysis (.xlsx)</a>{% endif %}</div></div>
  {% if row_count %}
  <div class="age-totals">
   <article>Inventory<b>{{ summary.total_qty|qty }}</b><small>{{ summary.total_value|money }} total</small></article>

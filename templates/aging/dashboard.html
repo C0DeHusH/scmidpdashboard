@@ -31,6 +31,7 @@
   <div class="filter-foot">The unit table is simplified to show the exact <b>Age Days</b>, while the charts summarize aging automatically for management review. Area / Branch / Brand / Model / exact-unit filters are applied automatically to the dashboard and to the Data Export below.</div>
 </form>
 
+{% if not g.limited %}
 <section class="aging-export-center mt-3" aria-label="Aging data export">
   <div class="aging-export-center-copy">
     <div class="eyebrow">Data Export</div>
@@ -53,6 +54,7 @@
     </div>
   </div>
 </section>
+{% endif %}
 
 <div id="agingResultsRegion" class="partial-refresh-region" aria-live="polite">
 {% include 'aging/_results_region.html' %}

@@ -84,5 +84,5 @@
       </tbody>
     </table>
   </div>
-  <div class="table-footer">The screen is capped at 250 rows for speed. The separate <b>Data Export</b> section above downloads the complete filtered Aging unit details.</div>
+{% if not g.limited %}  <div class="table-footer">The screen is capped at 250 rows for speed. The separate <b>Data Export</b> section above downloads the complete filtered Aging unit details.</div>{% endif %}
 </section>

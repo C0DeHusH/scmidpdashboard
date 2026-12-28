@@ -1,4 +1,12 @@
-# SCM IDP Control Tower v2.57.2
+# SCM IDP Control Tower v2.58.0
+
+## Guest landing page
+
+Opening the site shows Allocation by default. Anyone who can open the site can view Allocation and Motorcycle Aging, including history, comments and available unit details. Guest visitors can filter and refresh the screens. Downloads and changes are disabled for public visitors. Restrict the site to your company if these records are confidential. To require sign-in for everyone, set SCM_PUBLIC_GUEST=0 and redeploy.
+
+Select Sign in and use the admin account. Under Accounts, create a username with role Warehouse or change an existing account to Warehouse. No Warehouse password is bundled. Its two modules are fixed. A username alone does not assign the role.
+
+Warehouse can update delivered quantity, STS No., delivery date and delivery note on active allocations. The app computes Pending, Partial and Delivered. Branch comments and plan details are read-only. Warehouse cannot download, import, close a week or change Aging records. Sign out returns to the guest landing page.
 
 ## First sign-in
 
@@ -6,11 +14,11 @@
 2. On Vercel, keep your existing private Blob store connected or connect a private store to the project. The app uses its existing Blob credentials. Use separate stores or different SCM_BLOB_PREFIX values for preview and production.
 3. Set SCM_ADMIN_PASSWORD in Vercel environment variables to a unique password of 12–128 characters. Redeploy. Keep all credentials private.
 4. Open /login and sign in as admin. Open Accounts, expand admin and set a new password. Sign in again, then remove the initial password variable from the host. It is used only to initialize an new account file. Changing the environment value cannot reset an existing password.
-5. In Accounts choose Create account, enter a username and password, select Guest or Staff and check at least one module. Save and share credentials privately. Create an additional trusted administrator for recovery. Edit an account to change permissions, reset a password or clear Active account. Saving revokes that account’s sessions. The original admin and your own administrator account cannot be disabled or demoted by you.
+5. In Accounts choose Create account, enter a username and password, select Warehouse for delivery updates or choose Guest or Staff and check at least one module. Save and share credentials privately. Create an additional trusted administrator for recovery. Edit an account to change permissions, reset a password or clear Active account. Saving revokes that account’s sessions. The original admin and your own administrator account cannot be disabled or demoted by you.
 
 For Windows, put SCM_ADMIN_PASSWORD in a local .env file next to app.py before running run_windows.bat. The app creates accounts.sqlite3 in SCM_DATA_DIR (default uploads). Use HTTPS and SCM_COOKIE_SECURE=1 on shared hosts.
 
-Sessions last eight hours. Five failed sign-ins temporarily lock the account for five minutes. Sign out on shared devices. Removing the access of an existing user blocks subsequent requests. Already viewed or downloaded information cannot be recalled.
+Sessions last eight hours. Five failed sign-ins temporarily lock the account for five minutes. Sign out on shared devices. Disabling an account revokes its personal permissions. Public pages remain visible while guest access is enabled. Already viewed or downloaded information cannot be recalled.
 
 ## Dashboard charts
 
@@ -44,7 +52,7 @@ Choose Branch age for time since creation at the branch or Company age for time 
 
 ## Workspace access
 
-Administrators have all five modules, account management, consolidated import and Clear Data. Staff can save plans and update deliveries where assigned. Guests sign in with individual credentials and can view, filter, simulate and download reports from assigned modules. Guest changes cannot be saved to shared data. There is no anonymous guest login.
+Administrators have all five modules, account management, consolidated import and Clear Data. Staff can save plans and update deliveries where assigned. Named guests sign in with individual credentials and can view, filter, simulate and download reports from assigned modules. Guest changes cannot be saved to shared data.
 
 Permissions apply to entire modules, including their data and reports. They do not restrict individual branches, areas, or warehouses. New delivery updates record the account and role. Clear Data does not remove accounts.
 
@@ -96,4 +104,4 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.57.2.
+Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.58.0.

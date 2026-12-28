@@ -32,7 +32,7 @@ from dashboard.cloud_state import VercelBlobState
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
-APP_VERSION = "2.57.2"
+APP_VERSION = "2.58.0"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -794,13 +794,20 @@ def api_allocation():
             if snapshot['week_start']==archived:
                 return jsonify(snapshot)
         return jsonify(error='Archive unavailable.'),404
-    return jsonify(**_weekly_response(plan,refs),source_locations=branch_allocation.source_locations(),catalog=list(refs.values()) if not request.args.get('progress') else [])
+    return jsonify(**_weekly_response(plan,refs),source_locations=branch_allocation.source_locations(),catalog=list(refs.values()) if not g.limited and not request.args.get('progress') else [])
 
 
 def _weekly_write(action):
     error=_persistent_storage_error()
     if error: return error
     payload=_json_payload()
+    if g.warehouse:
+        if action != 'delivery' or set(payload) - {'revision','changes'}:
+            return jsonify(error='Only delivery changes are allowed.'),403
+        changes = payload.get('changes')
+        if not isinstance(changes, list) or any(not isinstance(c,dict) or
+                set(c) - {'key','delivered','sts','delivery_date','delivery_note'} for c in changes):
+            return jsonify(error='Warehouse cannot change plan fields or branch comments.'),403
     try:
         with _allocation_lock:
             plan=branch_allocation.load_plan(ALLOCATION_PLAN)
@@ -820,7 +827,7 @@ def _weekly_write(action):
                         raise ValueError('Select a valid Source Location.')
                 plan=weekly.edit(plan,current,rows,week)
             elif action=='delivery':
-                plan=weekly.deliver(plan,current,payload.get('changes'),stamp,g.username,"admin" if g.admin else "staff")
+                plan=weekly.deliver(plan,current,payload.get('changes'),stamp,g.username,g.role)
             else:
                 if payload.get('confirm_week')!=current['week_start']:
                     raise ValueError('Confirm the active week to archive.')

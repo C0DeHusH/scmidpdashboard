@@ -27,7 +27,7 @@
  }
  function render(){
   if(!view)return;
-  const editable=!window.scmGuest&&!archive,rows=filtered();
+  const editable=!window.scmGuest&&!archive,planner=editable&&!window.scmWarehouse,rows=filtered();
   cards(rows);
   const groups=new Map();
   rows.forEach(r=>{
@@ -39,18 +39,18 @@
    `<div class="source-progress"><div><b>${esc(name)}</b><span>${format(done)} of ${format(qty)} delivered</span></div><progress max="${qty}" value="${done}" aria-label="${esc(name)} delivery progress"></progress></div>`).join('');
 
   el('weekTitle').textContent=(archive?'Allocation History · ':'Current Allocations · ')+range(view.week_start);
-  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':'Edit allocations or enter cumulative deliveries with an STS No. and delivery date. Save all changes before closing the week.';
-  el('weekInitial').hidden=!editable||active.rows.length>0||active.history.length>0;
-  el('weekDelivery').hidden=!editable;el('weekClose').hidden=!editable;el('weekPlan').hidden=!editable;
-  el('allocationPlanner').hidden=!editable;
+  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':window.scmWarehouse?'Warehouse · Enter cumulative delivered quantity, STS No. and delivery date. Save to update status.':'Edit allocations or enter cumulative deliveries with an STS No. and delivery date. Save all changes before closing the week.';
+  el('weekInitial').hidden=!planner||active.rows.length>0||active.history.length>0;
+  el('weekDelivery').hidden=!editable;el('weekClose').hidden=!planner;el('weekPlan').hidden=!planner;
+  el('allocationPlanner').hidden=!planner;
   el('weekDelivery').disabled=!changes.size||busy;
   el('weekClose').disabled=busy||draft||changes.size>0||(!active.locked&&!active.rows.length);
   el('weekBody').innerHTML=rows.map(r=>{
    const v=changes.get(r.key)||r;
    const history=(r.updates||[]).slice().reverse().map(x=>'<p>'+esc(new Date(x.at).toLocaleString())+' · '+esc(x.user||'Warehouse')+' · '+x.previous+' → '+x.delivered+' '+esc(x.note)+'</p>').join('');
-   const field=(k,label,kind='text')=>editable?`<input type="${kind}" data-field="${k}" aria-label="${label}" maxlength="${k==='sts'?200:500}" value="${esc(v[k])}">`:esc(r[k]||'—');
+   const field=(k,label,kind='text')=>editable&&(!window.scmWarehouse||k!=='branch_comment')?`<input type="${kind}" data-field="${k}" aria-label="${label}" maxlength="${k==='sts'?200:500}" value="${esc(v[k])}">`:esc(r[k]||'—');
    const delta=r.delivery_date&&r.allocation_date?(Date.parse(r.delivery_date)-Date.parse(r.allocation_date))/86400000:null;
-   return `<tr data-key="${esc(r.key)}"><td>${editable?'<button type="button" class="edit-week-line">Edit</button>':''}<strong>${esc(r.model)}</strong><small>${esc(r.branch)} · ${esc(r.brand)} ${r.carried?' · '+r.carried+' carried':''}</small></td>
+   return `<tr data-key="${esc(r.key)}"><td>${planner?'<button type="button" class="edit-week-line">Edit</button>':''}<strong>${esc(r.model)}</strong><small>${esc(r.branch)} · ${esc(r.brand)} ${r.carried?' · '+r.carried+' carried':''}</small></td>
    <td>${esc(r.class||'—')}</td><td>${esc(r.inventory??'—')}</td><td>${esc(r.doi??'—')}</td><td>${esc(r.stock_status||'—')}</td><td>${r.quantity}</td>
    <td>${editable?'<input aria-label="Actual transfer '+esc(r.branch+' '+r.model)+'" type="number" min="0" step="1" max="'+r.quantity+'" value="'+esc(v.delivered)+'">':r.delivered}</td>
    <td>${r.pending}</td><td><span class="warehouse-tag" data-location="${esc(r.source)}">${esc(r.source||'Unassigned')}</span></td><td>${esc(r.branch)}</td><td>${esc(r.area||'—')}</td><td>${esc(r.remarks)}</td>

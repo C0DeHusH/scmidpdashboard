@@ -28,6 +28,9 @@ WRITE = {
     "management": "admin_management_allocations",
     "allocation": "api_allocation_save weekly_delivery weekly_close initial_distribution api_allocation_import"
 }
+LIMITED_MODULES = ("allocation", "aging")
+VIEW_ENDPOINTS = {"index", "api_allocation", "aging.dashboard", "aging.dashboard_partial",
+                  "aging.unit_trace_partial", "aging.units"}
 COOKIE = "scm_session"
 TTL = 8 * 3600
 
@@ -64,19 +67,7 @@ def install(app, root, vercel, cloud=None):
                     hash_password(password))
 
 
-    @app.before_request
-    def enforce():
-        ep = request.endpoint
-        if ep == "static":
-            return
-        if ep == "health" and not request.cookies.get(COOKIE):
-            return jsonify(version=app.config["APP_RELEASE"], status="running")
-        if request.method != "GET" and request.method != "HEAD":
-            if request.headers.get("Sec-Fetch-Site") not in (None, "same-origin"):
-                return jsonify(error="Same-origin request required."), 403
-            if not request.headers.get("Origin") and not request.headers.get("Sec-Fetch-Site") and not request.is_json:
-                return jsonify(error="Missing request origin."), 403
-        g.token = digest(request.cookies.get(COOKIE, ""))
+    def lookup(ep):
         try:
             if vercel:
                 cloud.bind_request_oidc(request.headers.get("x-vercel-oidc-token", ""))
@@ -84,7 +75,7 @@ def install(app, root, vercel, cloud=None):
             if ep == "login":
                 return
             with db() as sql:
-                user = sql("""SELECT a.username,a.role,a.modules FROM scm_sessions s
+                return sql("""SELECT a.username,a.role,a.modules FROM scm_sessions s
                     JOIN scm_accounts a ON s.username=a.username
                     WHERE s.token=? AND s.expires>? AND a.enabled=1 AND s.revision=a.revision""",
                     g.token, int(time.time())).fetchone()
@@ -99,13 +90,42 @@ def install(app, root, vercel, cloud=None):
             else:
                 detail = "Account initialization failed (" + type(exc).__name__ + "). Check Vercel runtime logs for the error type."
             raise StorageError(detail) from exc
-        if not user:
-            if request.path.startswith(("/api/", "/admin/")):
-                return jsonify(error="Sign in again."), 401
-            return redirect("/login", 303)
-        g.username = user["username"]
-        g.admin = user["role"] == "admin"
-        g.guest = user["role"] == "guest"
+
+    @app.before_request
+    def enforce():
+        ep = request.endpoint
+        if ep == "static":
+            return
+        if ep == "health" and not request.cookies.get(COOKIE):
+            return jsonify(version=app.config["APP_RELEASE"], status="running")
+        if request.method != "GET" and request.method != "HEAD":
+            if request.headers.get("Sec-Fetch-Site") not in (None, "same-origin"):
+                return jsonify(error="Same-origin request required."), 403
+            if not request.headers.get("Origin") and not request.headers.get("Sec-Fetch-Site") and not request.is_json:
+                return jsonify(error="Missing request origin."), 403
+        g.token = digest(request.cookies.get(COOKIE, ""))
+        user = lookup(ep) if request.cookies.get(COOKIE) or ep == "login" else None
+        if ep == "login":
+            return
+        g.public = not user
+        g.role = user["role"] if user else "guest"
+        g.username = user["username"] if user else "Guest"
+        g.admin = g.role == "admin"
+        g.guest = g.role == "guest"
+        g.warehouse = g.role == "warehouse"
+        g.limited = g.public or g.warehouse
+        if g.limited:
+            g.modules = list(LIMITED_MODULES)
+            if ep in VIEW_ENDPOINTS and request.method in ("GET", "HEAD"):
+                if not g.public or os.getenv("SCM_PUBLIC_GUEST", "1") != "0":
+                    return
+            if g.public:
+                if request.path.startswith(("/api/", "/admin/")):
+                    return jsonify(error="Sign in for this action."), 401
+                return redirect("/login", 303)
+            if ep in ("weekly_delivery", "logout") and request.method == "POST":
+                return
+            return jsonify(error="Warehouse access is limited to viewing Allocation and Aging and saving delivery updates."), 403
         g.modules = list(MODULES) if g.admin else user["modules"].split()
         if ep == "index" and g.modules == ["aging"]:
             return redirect("/aging/")
@@ -121,7 +141,7 @@ def install(app, root, vercel, cloud=None):
     @app.route("/login", methods=["GET", "POST"])
     def login():
         if request.method == "GET":
-            return render_template("accounts.html", login=True)
+            return render_template("accounts.html", login=True, public_enabled=os.getenv("SCM_PUBLIC_GUEST","1")!="0")
         name = request.form.get("username", "").strip().lower()
         password = request.form.get("password", "")
         now = int(time.time())
@@ -139,14 +159,14 @@ def install(app, root, vercel, cloud=None):
                     return response
                 sql("""UPDATE scm_accounts SET failures=CASE WHEN failures>=4 THEN 0 ELSE failures+1 END,
                     retry_after=CASE WHEN failures>=4 THEN ? ELSE 0 END WHERE username=?""", now+300, name)
-        return render_template("accounts.html", login=True,
+        return render_template("accounts.html", login=True, public_enabled=os.getenv("SCM_PUBLIC_GUEST","1")!="0",
                                error="Sign-in failed. After five failed attempts, wait five minutes."), 401
 
     @app.post("/logout")
     def logout():
         with db() as sql:
             sql("DELETE FROM scm_sessions WHERE token=?", g.token)
-        response = redirect("/login", 303)
+        response = redirect("/", 303)
         response.delete_cookie(COOKIE)
         return response
 
@@ -164,10 +184,12 @@ def install(app, root, vercel, cloud=None):
             password = f.get("password", "")
             enabled = int("enabled" in f)
             selected = " ".join(k for k in MODULES if k in f.getlist("modules"))
+            if role == "warehouse":
+                selected = " ".join(LIMITED_MODULES)
             create = f.get("action") == "create"
             if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{2,39}", name):
                 return page("Use 3–40 letters, digits, dots, underscores or hyphens.", 400)
-            if role not in ("admin","staff","guest") or (role != "admin" and not selected):
+            if role not in ("admin","staff","guest","warehouse") or (role != "admin" and not selected):
                 return page("Choose a role and at least one module.", 400)
             if (create or password) and not 12 <= len(password) <= 128:
                 return page("Passwords must contain 12–128 characters.", 400)
