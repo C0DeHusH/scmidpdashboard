@@ -29,3 +29,12 @@ for role in ('superadmin','admin','warehouse'):
     else:
         source='not configured'
     print(role,source,'disabled' if not record.get('enabled',True) else '', 'role changed' if record.get('role',role)!=role else '')
+
+if os.getenv('VERCEL') or os.getenv('VERCEL_ENV'):
+    for key in ('SCM_SESSION_SECRET','SCM_SECRET_KEY'):
+        value=os.getenv(key,'')
+        if len(value.strip())>=32 and all(value!=os.getenv('SCM_'+name.upper()+'_PASSWORD') for name in ('admin','warehouse','superadmin')):
+            print('Session signing configured via',key)
+            break
+    else:
+        print('Session key missing or invalid. Add SCM_SECRET_KEY in Vercel Environment Variables and redeploy.')

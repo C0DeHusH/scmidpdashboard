@@ -1,4 +1,18 @@
-# SCM IDP Control Tower v2.56.2
+# SCM IDP Control Tower v2.56.3 — Clean start
+
+## Create the Vercel session key if it is missing
+
+SCM_SECRET_KEY is an application-specific environment variable. It does not exist automatically. In Vercel, open your project, then Environment Variables (also accessible through Settings). Choose Add New. Enter SCM_SECRET_KEY in Name and a new, random 64-character hexadecimal string in Value. Use the separately supplied offline key generator or a password manager. Select the environment that serves your site, usually Production, save and redeploy. This is a session-signing key only. Keep your existing SCM_ADMIN_PASSWORD, SCM_WAREHOUSE_PASSWORD and SCM_SUPERADMIN_PASSWORD. If a valid SCM_SESSION_SECRET already exists, the app continues to use it; you do not need to create another key. Never put the key or passwords in GitHub.
+
+The login dialog explains when session signing is missing. A valid signing key is required for Vercel staff sessions across instances. Verify version 2.56.3 at /health after deploying.
+
+## Blank data package and existing installations
+
+The ZIP contains no historical inventory workbook, sample presentations, example allocation records, runtime uploads, SQLite database or saved credentials. Only empty delivery master lists, an empty Excel template, and code/configuration are included. Fresh storage starts with no inventory, allocations or aging records. Even if an old GitHub repository still contains data/MC_Dashboard_IMPORT.xlsx or data/aging/aging_seed.db, the application will no longer automatically preload those files.
+
+Deploy from a clean repository or branch, with the source files at its root. Uploading replacements through GitHub does not delete older files. After backing up any needed data privately, remove obsolete examples/ and bundled data files from the deployment repository, including the former inventory workbook, seed database and dated sample exports. The retained files in data/ are delivery_master.json and Delivery_Allocation_Import_Template.xlsx. Never commit runtime uploads/. If sensitive data has ever been committed, removing files from the latest revision does not erase Git history; review access and history separately.
+
+The update does not erase saved operational records in the configured data folder or Vercel Blob. If the deployed site still displays records, those may be saved imports or archives. Do not use Clear Data merely to remove examples without checking that the records are disposable and keeping a backup. For a genuinely fresh test environment, use separate empty storage. Import your current operational workbook and use the blank allocation template from the Allocation workspace when ready.
 
 ## Upgrading from the attached v2.49.7
 
@@ -12,9 +26,9 @@ For Vercel the sign-in panel displays the app release and active session key nam
    - SCM_SUPERADMIN_PASSWORD for username superadmin
    - SCM_ADMIN_PASSWORD for username admin
    - SCM_WAREHOUSE_PASSWORD for username warehouse
-   - SCM_SESSION_SECRET for shared sign-in across instances. Use a separate random value of at least 32 characters. A password manager can generate it. It is never used as a login password.
+   - SCM_SECRET_KEY (or existing SCM_SESSION_SECRET) for shared sign-in across instances. Use a separate random value of at least 32 characters. A password manager can generate it. It is never used as a login password.
 2. Choose three distinct, long passwords. The accepted range is 6–256 characters. Enter each value alone, without surrounding quotes, the variable name or an equals sign. Avoid extra spaces. Keep secrets out of GitHub, screenshots and chat.
-3. Deploy the updated files. If a deployment was built before the secrets were saved, redeploy it. Open the new production URL and check /health for version 2.56.2. Sign in with a username above and its matching password. Vercel runtime logs identify missing settings by account name without displaying their values.
+3. Deploy the updated files. If a deployment was built before the secrets were saved, redeploy it. Open the new production URL and check /health for version 2.56.3. Sign in with a username above and its matching password. Vercel runtime logs identify missing settings by account name without displaying their values.
 4. If you rotate a password, redeploy. Sign out and close other sessions on shared machines. An eight-hour signed cookie works across instances with the same credentials and secret. Sign-out removes the cookie from the current browser. Rotate the active session key and redeploy to invalidate all issued cookies on the new deployment. Retire or protect old deployments separately.
 
 Vercel password variables override legacy hashes. Serverless storage is temporary. Use the three environment-managed accounts on Vercel. Local named accounts, role changes, workspace permissions and operating data are not reliably shared across instances. Restrict site access before importing private records. For shared operational use, use the persistent server setup below. GitHub and Vercel logins are separate from dashboard credentials.
@@ -27,7 +41,7 @@ Vercel password variables override legacy hashes. Serverless storage is temporar
 4. In the hosting service’s private environment settings set **SCM_SUPERADMIN_PASSWORD** to a unique password of 6–256 characters. Use a long random password. Set SCM_SECURE_COOKIE=1 for HTTPS. Restart the service. Keep one instance and one worker. Sessions are in memory and end at restart. Use the same disk when redeploying.
 5. Open the hosted application over HTTPS. Sign in with username **superadmin** and the password entered on the host. Open **User Access → Accounts → Set up / reset Admin**, enter a different password and save. Repeat for Warehouse. Sign out and test **admin** and **warehouse**. No shared default password is installed.
 6. Review **User Access → Workspace visibility** before importing any sensitive data. By default anyone who can reach the site can view Allocation as Guest. Hide Guest tabs or restrict the site to the organization before loading confidential records.
-7. On a new installation use **Data Operations → Data Import** to upload the private consolidated workbook inside the running system. The separate baseline workbook is historical. Prefer a more recent operational workbook if available. It refreshes inventory, KPI and aging data. It cannot restore weekly plans, user accounts, delivery logs or archives. Those require the existing private server folder.
+7. On a new installation use **Data Operations → Data Import** to upload the private consolidated workbook inside the running system. Use your current operational workbook. It refreshes inventory, KPI and aging data. It cannot restore weekly plans, user accounts, delivery logs or archives. Those require the existing private server folder.
 
 ### Manual host commands
 
@@ -110,6 +124,6 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Admin Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives and role credentials survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.56.2.
+Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.56.3.
 
 The AUDIT files describe older releases. Run python -m unittest discover -s tests to verify the current version.

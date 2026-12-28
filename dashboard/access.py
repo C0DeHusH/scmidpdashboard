@@ -137,6 +137,8 @@ def install(app, root):
             account=directory.get(name)
             if vercel and name in names and not account:
                 return jsonify(error='This deployment needs SCM_'+name.upper()+'_PASSWORD. Save it in the Vercel project and redeploy.'),503
+        if vercel and not signer:
+            return jsonify(error='Vercel session key missing or invalid. In the project Environment Variables, add SCM_SECRET_KEY with a separate random value of at least 32 characters, then redeploy. SCM_SESSION_SECRET is also supported.'),503
         hashed=account.get('hash') if account else None
         ip, now = request.remote_addr, time.monotonic()
         with lock:

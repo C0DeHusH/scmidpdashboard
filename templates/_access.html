@@ -25,7 +25,7 @@
    <label for="rolePassword">Password</label>
    <div class="secret-field"><input id="rolePassword" autofocus type="password" required autocomplete="current-password" placeholder="Enter password" maxlength="256"><button type="button" id="showSecret" aria-label="Show password">Show</button></div>
    <p id="accessHint" aria-live="polite"></p>
-   {% if on_vercel %}<small id="hostInfo">Vercel · {% if signing_source %}Session key configured via {{ signing_source }}{% else %}For shared sessions, set a separate 32+ character SCM_SECRET_KEY and redeploy.{% endif %}</small>{% endif %}
+   {% if on_vercel %}<small id="hostInfo">Vercel · {% if signing_source %}Session key configured via {{ signing_source }}{% else %}Session key missing. In Vercel → your project → Environment Variables, add SCM_SECRET_KEY with a separate random value of 32+ characters and redeploy.{% endif %}</small>{% endif %}
    <p id="roleError" role="alert"></p>
    <footer><button type="button" id="roleCancel">Cancel</button><button type="submit" id="submitAccess">Sign in</button></footer>
   </div>

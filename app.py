@@ -32,8 +32,7 @@ from dashboard.cloud_state import VercelBlobState
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
-DATA_FILE = BASE / "data" / "MC_Dashboard_IMPORT.xlsx"
-APP_VERSION = "2.56.2"
+APP_VERSION = "2.56.3"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -135,7 +134,7 @@ def _persist_small_state(path: Path, payload: bytes) -> None:
 
 store = DashboardStore(
     None if EMPTY_STATE_MARKER.exists()
-    else (ACTIVE_IMPORT if ACTIVE_IMPORT.exists() else DATA_FILE if DATA_FILE.exists() else None)
+    else (ACTIVE_IMPORT if ACTIVE_IMPORT.exists() else None)
 )
 delivery_store = DeliveryStore(
     BASE / "data" / "delivery_master.json",
@@ -437,7 +436,7 @@ def api_bootstrap():
         cached = _bootstrap_cache.get(cache_key)
     if cached is None:
         cached = store.bootstrap()
-        cached["data_source"] = "No Data" if no_data or not cached.get("has_data") else ("Saved Import" if ACTIVE_IMPORT.exists() else "Bundled Baseline")
+        cached["data_source"] = "No Data" if no_data or not cached.get("has_data") else "Saved Import"
         cached["has_saved_import"] = ACTIVE_IMPORT.exists()
         with _cache_lock:
             _bootstrap_cache.clear()
@@ -1710,7 +1709,7 @@ def health():
         "state_root": str(STATE_ROOT),
         "import_temp_root": str(IMPORT_TMP_DIR),
         "saved_import": ACTIVE_IMPORT.exists(),
-        "data_source": "no-data" if EMPTY_STATE_MARKER.exists() else ("saved-import" if ACTIVE_IMPORT.exists() else "bundled-baseline"),
+        "data_source": "no-data" if EMPTY_STATE_MARKER.exists() or not ACTIVE_IMPORT.exists() else "saved-import",
         "export_storage": "in-memory-download-only",
     }
 
