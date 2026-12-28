@@ -1,4 +1,4 @@
-# SCM IDP Control Tower v2.57.1
+# SCM IDP Control Tower v2.57.2
 
 ## First sign-in
 
@@ -23,9 +23,9 @@ Upload the complete static/vendor folder with the rest of this package. It inclu
 3. Complete the first sign-in steps above and verify access using a restricted account.
 4. On a fresh installation, import your current private consolidated workbook through Data Operations > Data Import, or start with the blank allocation template. Ensure outputs and records are backed up.
  
-On Vercel the app keeps a small SQLite file in the private Blob store under SCM_BLOB_PREFIX/access/accounts.sqlite3. Use Python 3.11 or later with SQLite serialization support. Keep the store and prefix unchanged on upgrades. Back up the account file privately with your operational data. Existing local SQLite accounts are reused. Accounts from an external database are not automatically imported.
+On Vercel the app keeps a small SQLite file in the private Blob store under SCM_BLOB_PREFIX/access/accounts.sqlite3. Use Python 3.11 or later. The account snapshot is opened as a temporary SQLite file and saved back to private Blob only after a successful change. Keep the store and prefix unchanged on upgrades. Back up the account file privately with your operational data. Existing local SQLite accounts are reused. Accounts from an external database are not automatically imported.
 
-The app reads the account file for each protected request. If two writes conflict, retry the last action. This setup is designed for small teams. If the private store is unreachable, sign-in is blocked to prevent temporary or inconsistent access. For a 503, check your private Blob connection and initial password. The /health endpoint only checks that the app process is running.
+The app reads the account file for each protected request. If two writes conflict, retry the last action. This setup is designed for small teams. If the private store is unreachable, sign-in is blocked to prevent temporary or inconsistent access. For an account setup error, follow the instruction on the sign-in page. If the password is missing, add SCM_ADMIN_PASSWORD to the Production environment with 12–128 characters and redeploy. If Blob credentials are missing, connect your private Blob store to the project and deployment environment. If Blob read or save fails with HTTP 401/403, verify store access and the connection's permissions. If the saved file is invalid, keep a backup and restore a known-good account file. Do not delete your existing account file to troubleshoot. Existing accounts and passwords from v2.57.1 are retained. The /health endpoint only checks that the app process is running.
 
 ## Local or persistent Python host
 
@@ -96,4 +96,4 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.57.1.
+Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.57.2.

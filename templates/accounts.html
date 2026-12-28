@@ -20,7 +20,12 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 </style></head><body><main class="{{'login' if login}}">
 <header><strong>SCM IDP CONTROL TOWER</strong>{% if not login %}<a href="/">Back to workspace</a>{% endif %}</header>
 {% if error %}<p role="alert" class="bad">{{ error }}</p>{% endif %}
-{% if login %}
+{% if setup_error %}
+<article><h1>Account setup required</h1>
+<p role="alert" class="bad">{{ setup_error }}</p>
+<p>In Vercel, check your project’s environment variables and private Blob storage connection. After saving any changes, redeploy the application.</p>
+<a href="/login">Retry sign-in</a> · <a href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel Dashboard</a></article>
+{% elif login %}
 <article><h1>Sign in</h1><p>Use your staff or guest account.</p>
 <form method="post"><label>Username<input name="username" autocomplete="username" required autofocus maxlength="40"></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>

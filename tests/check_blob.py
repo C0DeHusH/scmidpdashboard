@@ -78,3 +78,25 @@ if __name__ == "__main__":
         assert call(guest,"/api/bootstrap") == 401
         assert call(instance(),"/login",dict(username="guest1",password=password)) == 401
         print("Private Blob simulation passed")
+    # First setup errors should identify the missing requirement.
+    store = Store()
+    with patch.dict(os.environ, {}, clear=True):
+        client = instance()
+        result = client.get("/login", base_url="https://localhost")
+        assert result.status_code == 503
+        assert b"Connect a private Vercel Blob store" in result.data
+    with patch.dict(os.environ, {"BLOB_STORE_ID": "test"}, clear=True), \
+         patch("urllib.request.urlopen", store.open):
+        client = instance()
+        result = client.get("/login", base_url="https://localhost", headers={"x-vercel-oidc-token":"example"})
+        assert result.status_code == 503
+        assert b"SCM_ADMIN_PASSWORD (12" in result.data
+    def forbidden(req, timeout):
+        raise HTTPError(req.full_url, 403, "", {}, None)
+    with patch.dict(os.environ, {"BLOB_STORE_ID": "test"}, clear=True), \
+         patch("urllib.request.urlopen", forbidden):
+        client = instance()
+        result = client.get("/login", base_url="https://localhost", headers={"x-vercel-oidc-token":"example"})
+        assert result.status_code == 503
+        assert b"Private Blob read failed (HTTP 403)" in result.data
+    print("Account setup diagnostics passed")

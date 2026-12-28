@@ -4,10 +4,15 @@ import os
 import re
 import secrets
 import time
+import sqlite3
 from .account_storage import account_db, PrivateAccounts, StorageError, Changed
 
 from flask import g, request, redirect, render_template, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
+
+
+def hash_password(password):
+    return generate_password_hash(password, method="pbkdf2:sha256:1000000")
 
 MODULES = dict(dashboard="Executive Dashboard", management="Management Order Plan",
                simulator="Branch Request Simulator", allocation="Allocation",
@@ -38,7 +43,7 @@ def install(app, root, vercel, cloud=None):
     def account_error(exc):
         if isinstance(exc, Changed):
             return "Another sign-in or edit changed the account file. Please retry.", 409
-        return "Account storage unavailable. Check private Blob access and initial admin password in README.md.", 503
+        return render_template("accounts.html", login=True, setup_error=str(exc)), 503
 
     def initialize():
         with db() as sql:
@@ -53,10 +58,10 @@ def install(app, root, vercel, cloud=None):
             if not sql("SELECT 1 FROM scm_accounts LIMIT 1").fetchone():
                 password = os.getenv("SCM_ADMIN_PASSWORD", "")
                 if not 12 <= len(password) <= 128:
-                    raise RuntimeError("Set initial admin password")
+                    raise StorageError("Initial admin password is missing or invalid. Add SCM_ADMIN_PASSWORD (12–128 characters) to the Vercel project environment, then redeploy.")
                 sql("""INSERT INTO scm_accounts(username,password_hash,role,modules,enabled)
                      VALUES ('admin',?,'admin','',1) ON CONFLICT(username) DO NOTHING""",
-                    generate_password_hash(password))
+                    hash_password(password))
 
 
     @app.before_request
@@ -86,8 +91,14 @@ def install(app, root, vercel, cloud=None):
         except StorageError:
             raise
         except Exception as exc:
-            app.logger.error("Account store unavailable (%s)", type(exc).__name__)
-            return "Account storage unavailable. Check storage and first administrator setup in README.md.", 503
+            app.logger.error("Account initialization failed (%s)", type(exc).__name__)
+            if isinstance(exc, sqlite3.Error):
+                detail = "Could not open the account file. Check available temporary storage and the saved account file."
+            elif isinstance(exc, OSError):
+                detail = "Could not create a temporary account file. Check the runtime storage."
+            else:
+                detail = "Account initialization failed (" + type(exc).__name__ + "). Check Vercel runtime logs for the error type."
+            raise StorageError(detail) from exc
         if not user:
             if request.path.startswith(("/api/", "/admin/")):
                 return jsonify(error="Sign in again."), 401
@@ -162,7 +173,7 @@ def install(app, root, vercel, cloud=None):
                 return page("Passwords must contain 12–128 characters.", 400)
             if not create and (name == g.username or name == "admin") and (role != "admin" or not enabled):
                 return page("Your own account and the original administrator must stay active administrators.", 400)
-            hashed = generate_password_hash(password) if password else None
+            hashed = hash_password(password) if password else None
             if create:
                 result = sql("""INSERT INTO scm_accounts(username,password_hash,role,modules,enabled)
                     VALUES (?,?,?,?,?) ON CONFLICT(username) DO NOTHING""", name, hashed, role, selected, enabled)
