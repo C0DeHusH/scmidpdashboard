@@ -41,7 +41,7 @@ def distribution(path,week):
             if not a.clean(m) or not a.clean(branch) or any(type(x) not in (int,float) or not float(x).is_integer() for x in (qty,done)) or not 0<=done<=qty or not 0<qty<=1000000:
                 raise ValueError(f'Check model, destination and transfer quantities on row {n}.')
             items.append(dict(model=a.clean(m),branch=a.clean(branch),brand=a.clean(brand) if len(head)>18 and a.clean(head[18]).lower()=='brand' else '',quantity=int(qty),delivered=int(done),
-                line_id=secrets.token_hex(10),remarks=a.clean(remarks),source=a.clean(source),sts=a.clean(sts),
+                area=a.clean(area) if area!='#N/A' else '',line_id=secrets.token_hex(10),remarks=a.clean(remarks),source=a.clean(source),sts=a.clean(sts),
                 allocation_date=day(ad),delivery_date=day(dd),branch_comment=a.clean(comment),
                 snapshot=dict(inventory=inv,doi=doi,stock_status=a.clean(stock),area=a.clean(area) if area!='#N/A' else ''),
                 **{'class':a.clean(c)}))

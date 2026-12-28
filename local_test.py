@@ -22,7 +22,7 @@ def start():
         samples = [('Tupi','Model A','GREATWALL',12,9),('Banga','Model B','GENSAN',10,10),
                    ('Koronadal','Model C','GREATWALL',8,0),('Surallah','Model D','GENSAN',6,4)]
         rows = scm.branch_allocation.normalize_rows([
-            dict(branch=b,model=m,source=s,quantity=q,allocation_date=monday.isoformat(),brand='Demo')
+            dict(branch=b,model=m,area="Demo North" if s=="GREATWALL" else "Demo South",source=s,quantity=q,allocation_date=monday.isoformat(),brand='Demo')
             for b,m,s,q,d in samples],{})
         for i, row in enumerate(rows):
             row.update(delivered=samples[i][-1],updates=[],carried=0)

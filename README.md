@@ -1,4 +1,12 @@
-# SCM IDP Control Tower v2.59.1
+# SCM IDP Control Tower v2.60.0
+
+## Navigation and allocation import
+
+Use **Go to** or Ctrl+K (Command+K on Mac) to search the modules and actions available to your account. Use the arrow keys and Enter to choose an item. Browser Back and Forward navigate between workspace tabs.
+
+In Allocation, select Overview or Deliveries. Admins can also use Plan & import on the active week to download the template and load a draft. Select an Area to narrow the Branch options. The weekly table displays up to 50 rows per page. The six totals and warehouse progress cover every filtered row across pages. Save delivery updates before leaving.
+
+Column I in the allocation import template is Area. Enter a destination area such as AREA III-A. A supplied value takes priority. A blank or missing column uses the matching SCM record when available. When editing existing lines, saved areas are retained if no replacement is provided. Excel and CSV imports recognize Area, Area Name and Branch Area. Allocation Date stays in G and Source Location stays in H.
 
 ## Test locally with sample data
 
@@ -128,4 +136,4 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and read-only weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.59.1.
+Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.60.0.

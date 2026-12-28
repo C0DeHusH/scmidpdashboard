@@ -18,13 +18,13 @@ def active(plan,refs,today):
     rows=[]
     for r in a.enrich(items,refs):
         snap=r.get('snapshot',{})
-        r.update({k:v for k,v in snap.items() if k!='area' or v})
+        r.update({k:v for k,v in snap.items() if k!='area' or (v and not r.get('area'))})
         rows.append(status(r))
     return {'week_start':plan.get('week_start') or monday(today),'rows':rows}
 
 def edit_revision(current):
     """Ignore Warehouse activity only. Changes to the plan or week invalidate edits."""
-    fields=('key','quantity','remarks','source','allocation_date','class','carried')
+    fields=('key','area','quantity','remarks','source','allocation_date','class','carried')
     return a.revision([current['week_start'],[[r.get(k) for k in fields] for r in current['rows']]])
 
 def edit(plan,current,rows,week):
@@ -36,6 +36,8 @@ def edit(plan,current,rows,week):
     saved=[]
     for row in rows:
         prior=old.pop(row['key'],{})
+        if not row.get('area') and prior.get('area'):
+            row['area'] = prior['area']
         if row['quantity']<prior.get('delivered',0):
             raise ValueError(f"{row['branch']} / {row['model']} already has {prior['delivered']} delivered units. Enter at least that quantity.")
         if prior.get('carried') and prior.get('allocation_date'):
@@ -93,7 +95,7 @@ def close(plan,current,stamp):
     rows=[]
     for r in current['rows']:
         if r['pending']:
-            rows.append({**{k:r[k] for k in ('key','branch','brand','model','class','remarks','source','line_id','allocation_date') if k in r},
+            rows.append({**{k:r[k] for k in ('key','branch','brand','model','class','remarks','source','line_id','allocation_date','area') if k in r},
                          'quantity':r['pending'],'carried':r['pending'],'delivered':0,
                          **({'snapshot':{'area':r.get('area','')}} if not r.get('matched') else {})})
     return {'week_start':next_week,'rows':rows,'history':history+[{**current,'closed_at':stamp}]}

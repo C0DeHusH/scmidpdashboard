@@ -1,4 +1,9 @@
 <main id="allocationTab" class="mt-4 hidden space-y-5">
+  <nav id="weekNav" aria-label="Allocation sections">
+   <button type="button" data-section="weeklyPanel" aria-current="location">Overview</button>
+   <button type="button" data-section="deliveryFilters">Deliveries</button>
+   {% if g.admin %}<button type="button" hidden id="planShortcut" data-section="allocationPlanner">Plan &amp; import</button>{% endif %}
+  </nav>
   {% include '_weekly.html' %}
   <div id="allocationPlanner" class="space-y-5" hidden>
   <section class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
@@ -9,7 +14,7 @@
     <div class="allocation-actions planner-toolbar">
       <button type="button" id="allocationSave" class="allocation-primary">Save Plan</button>
       <button type="button" id="allocationExport">Download draft</button>
-      <a href="/api/allocation/template">Download Template</a>
+      <a href="/api/allocation/template">Download template · Area included</a>
       <label class="allocation-week">Import mode<select id="allocationImportMode"><option value="add">Add new units to draft</option><option value="replace">Replace with full totals</option></select></label>
       <input id="allocationFile" type="file" accept=".xlsx,.xlsm,.csv" class="allocation-file">
       <label class="allocation-import-label" for="allocationFile">Import Allocation</label>
@@ -31,7 +36,7 @@
       <label>Class<select id="allocationClass"><option value="">All Classes</option><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option></select></label>
       <label>Stock status<select id="allocationStatus"><option value="">All Statuses</option></select></label>
       <label>View<select id="allocationView"><option value="suggested">Suggested or allocated</option><option value="allocated">Allocated only</option><option value="unmatched">Unmatched allocations</option><option value="all">All branch models</option></select></label>
-      <label class="allocation-search">Search model / branch<input id="allocationSearch" type="search" placeholder="Type a model or branch name"></label>
+      <label class="allocation-search">Search model, branch or area<input id="allocationSearch" type="search" placeholder="Model, branch or area"></label>
     </div>
     <div class="allocation-actions allocation-filter-actions">
       <button type="button" id="worksheetMax" class="expandTable">Maximize table</button>

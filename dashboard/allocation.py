@@ -76,6 +76,9 @@ def normalize_rows(rows, references):
         if not isinstance(row, dict):
             raise ValueError(f"Line {i}: invalid allocation row.")
         branch, model, brand = (clean(row.get(f)) for f in ("branch", "model", "brand"))
+        area = clean(row.get("area"))
+        if len(area) > 100:
+            raise ValueError(f"Line {i}: Area must be at most 100 characters.")
         remarks = clean(row.get("remarks"))
         cls = clean(row.get("class")).upper().replace("CLASS ", "")
         qty = finite_number(row.get("quantity"))
@@ -101,7 +104,7 @@ def normalize_rows(rows, references):
         if k in seen:
             raise ValueError(f"Line {i}: duplicate branch/model/brand ({branch} / {model}). Combine quantities into one line.")
         seen.add(k)
-        out.append({"key": k, "branch": branch, "model": model, "brand": brand,
+        out.append({"key": k, **({"area": area} if area else {}), "branch": branch, "model": model, "brand": brand,
                     "class": cls, "quantity": int(qty), "remarks": remarks,
                     "source":source_name(row.get("source")),"allocation_date":allocation_date(row.get("allocation_date"), i),
                     **({"line_id":line_id} if line_id else {})})
@@ -177,6 +180,7 @@ def read_import(path, references):
     aliases = {
         "model": {"model", "unit", "item", "standard description", "item description"},
         "branch": {"branch", "branch name", "retail branch"},
+        "area": {"area","area name","branch area"},
         "brand": {"brand"}, "class": {"class", "classification", "abc class"},
         "quantity": {"quantity", "qty", "allocation", "allocated qty", "allocated quantity"},
         "source": {"source location","source","from (source location)","from","warehouse"},
@@ -236,7 +240,7 @@ def read_import(path, references):
     finally:
         if workbook:
             workbook.close()
-    raise ValueError("Import requires Model, Branch and Quantity columns. Class, Brand and Remarks are optional.")
+    raise ValueError("Import requires Model, Branch and Quantity columns. Area, Class, Brand, Remarks, Allocation Date and Source Location are optional.")
 
 
 def _write_rows(ws, headers, rows, widths):
@@ -268,7 +272,9 @@ def build_xlsx(rows=None, week_start=""):
     if rows is None:
         from openpyxl.worksheet.datavalidation import DataValidation
         from openpyxl.comments import Comment
-        _write_rows(ws, headers, [], widths)
+        _write_rows(ws, headers + ["Area"], [], widths + [21])
+        ws["I1"].comment = Comment("Optional. Enter the destination branch area, e.g. AREA III-A. Leave blank to use a matching SCM record.", "SCM")
+        ws["I1"].fill = PatternFill("solid", fgColor="00665F")
         ws["G1"].comment = Comment("Enter the original allocation date as an Excel date or YYYY-MM-DD. Optional for legacy records.", "SCM")
         rule = DataValidation(type="date", operator="between", formula1="DATE(1900,1,1)", formula2="DATE(9999,12,31)", allow_blank=True)
         rule.showErrorMessage = True

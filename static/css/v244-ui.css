@@ -87,7 +87,7 @@ html[data-theme="light"] body.aging-module h1,html[data-theme="light"] body.agin
   --blue-glow:rgba(59,130,246,.18);
 }
 
-@view-transition{navigation:auto}
+@view-transition{navigation:none}
 #scmSidebar{view-transition-name:scm-sidebar}
 .workspace-hero{view-transition-name:workspace-hero}
 ::view-transition-old(scm-sidebar),::view-transition-new(scm-sidebar){animation-duration:.22s;animation-timing-function:var(--ease-executive)}

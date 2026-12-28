@@ -388,10 +388,11 @@ const workspaceViews={
   simulator:{title:'Branch Request Simulator',subtitle:'Model branch requests before execution and immediately see inventory, stock-status, suggested-transfer, and new DoI impact.'}
 };
 function syncWorkspaceHero(tab){const chip=$('#workspaceDataChip');if(chip)chip.hidden=tab==='allocation';const m=workspaceViews[tab]||workspaceViews.dashboard;const t=$('#workspaceHeroTitle'),sub=$('#workspaceHeroSubtitle');if(t)t.textContent=m.title;if(sub)sub.textContent=m.subtitle;document.title=`${m.title} · SCM IDP Control Tower`;}
+let workspaceReady=false, restoringTab=false;
 $$('.mainTab').forEach(btn=>btn.onclick=()=>{
   $$('.mainTab').forEach(b=>b.classList.remove('tab-active'));btn.classList.add('tab-active');
   const tab=btn.dataset.tab,panels={dashboard:$('#dashboardTab'),management:$('#managementTab'),simulator:$('#simulatorTab'),allocation:$('#allocationTab')};
-  syncWorkspaceHero(tab);try{const u=new URL(window.location.href);if(tab==='dashboard')u.searchParams.delete('tab');else u.searchParams.set('tab',tab);history.replaceState({},'',u.pathname+(u.search||''));}catch(_){}
+  syncWorkspaceHero(tab);try{const u=new URL(window.location.href);if(tab==='dashboard')u.searchParams.delete('tab');else u.searchParams.set('tab',tab);if(!restoringTab&&u.href!==location.href)history[workspaceReady?'pushState':'replaceState']({tab},'',u.pathname+u.search);}catch(_){}
   Object.entries(panels).forEach(([name,panel])=>panel?.classList.toggle('hidden',name!==tab));
   ensureWorkspace(tab);
   const active=panels[tab];if(active){active.classList.remove('view-enter');void active.offsetWidth;active.classList.add('view-enter');setTimeout(()=>active.classList.remove('view-enter'),460)}
@@ -407,6 +408,12 @@ const firstTab=availableTabs.find(b=>b.dataset.tab===requestedWorkspaceTab)
   || availableTabs.find(b=>b.dataset.tab==='dashboard')
   || availableTabs[0];
 if(firstTab)firstTab.click();
+workspaceReady=true;
+window.addEventListener('popstate',()=>{
+ const tab=new URL(location.href).searchParams.get('tab')||'dashboard';
+ restoringTab=true;
+ try{(availableTabs.find(b=>b.dataset.tab===tab)||firstTab)?.click()}finally{restoringTab=false}
+});
 if($('#dashboardTab')){
 $('#periodFilter').onchange=e=>{state.period=e.target.value;renderKPIs(state.boot.kpis)};
 $('#areaFilter').onchange=e=>selectArea(e.target.value);

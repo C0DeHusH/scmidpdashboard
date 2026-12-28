@@ -38,7 +38,7 @@
   async function json(url, options) { return (await request(url,options)).json(); }
   const post = data => ({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   // Use exactly the server-provided key (including Unicode) instead of constructing it again.
-  function serializedRows() { return [...edits.values()].filter(r=>r.quantity>0).map(r=>({branch:r.branch,model:r.model,brand:r.brand,class:r.class||'',quantity:r.quantity,remarks:r.remarks||'',source:r.source||'',allocation_date:r.allocation_date||'',line_id:r.line_id||''})); }
+  function serializedRows() { return [...edits.values()].filter(r=>r.quantity>0).map(r=>({area:r.area||'',branch:r.branch,model:r.model,brand:r.brand,class:r.class||'',quantity:r.quantity,remarks:r.remarks||'',source:r.source||'',allocation_date:r.allocation_date||'',line_id:r.line_id||''})); }
   function allRows() {
     const rows=new Map(refs);
     for(const [k,r] of edits){
@@ -46,7 +46,7 @@
       if(r.line_id&&!edits.has(baseKey))rows.delete(baseKey);
       const ref=refs.get(baseKey);
       rows.set(k, {...(ref||{area:'',matched:false,inventory:null,doi:null,suggested_transfer:null,ads:null}),...r,
-         ...(ref?{area:ref.area,inventory:ref.inventory,doi:ref.doi,suggested_transfer:ref.suggested_transfer,ads:ref.ads,stock_status:ref.stock_status,sales_3m:ref.sales_3m,matched:true}:{}),
+         ...(ref?{area:r.area||ref.area,inventory:ref.inventory,doi:ref.doi,suggested_transfer:ref.suggested_transfer,ads:ref.ads,stock_status:ref.stock_status,sales_3m:ref.sales_3m,matched:true}:{}),
          class:r.class||ref?.class||''});
     }
     return [...rows.values()];
@@ -57,7 +57,7 @@
     return allRows().filter(r=>
       (!area || r.area===area) && (!branch || r.branch===branch) && (!brand || r.brand===brand) &&
       (!cls || r.class===cls) && (!status || r.stock_status===status) &&
-      (!query || [r.model,r.branch,r.brand].some(v=>String(v||'').toLowerCase().includes(query))) &&
+      (!query || [r.model,r.branch,r.brand,r.area].some(v=>String(v||'').toLowerCase().includes(query))) &&
       (view==='all' || (view==='allocated' && r.quantity>0) ||
        (view==='unmatched' && !r.matched && r.quantity>0) || (view==='suggested' && (r.quantity>0 || r.suggested_transfer>0)))
     ).sort((a,b)=>(Number(!b.matched)-Number(!a.matched)) ||
@@ -190,7 +190,7 @@
             merged.set(key,{...row,line_id,key});
             continue;
           }
-          merged.set(row.key,{...row,allocation_date:row.allocation_date||prior?.allocation_date||'',source:row.source||prior?.source||'',quantity:row.quantity+(prior?.quantity||0),remarks:row.remarks||prior?.remarks||''});
+          merged.set(row.key,{...row,area:row.area||prior?.area||'',allocation_date:row.allocation_date||prior?.allocation_date||'',source:row.source||prior?.source||'',quantity:row.quantity+(prior?.quantity||0),remarks:row.remarks||prior?.remarks||''});
         }
         setDraft([...merged.values()]);
       }else setDraft(data.rows);
@@ -307,7 +307,7 @@
     el('lineAccept').disabled=el('lineCancel').disabled=true;
     try{
       if(!localOnly){
-        const rows=[...next.values()].map(({model,branch,brand,quantity,remarks,source,allocation_date,line_id,class:cls})=>({model,branch,brand,quantity,remarks,source,allocation_date,line_id,class:cls}));
+        const rows=[...next.values()].map(({model,branch,brand,area,quantity,remarks,source,allocation_date,line_id,class:cls})=>({model,branch,brand,area,quantity,remarks,source,allocation_date,line_id,class:cls}));
         const data=await json('/api/allocation/save',post({rows,week_start:el('allocationWeek').value,revision,edit_revision:editRevision}));
         saved=new Map(data.rows.map(r=>[r.key,r]));
         revision=data.revision;editRevision=data.edit_revision;locked=data.locked;

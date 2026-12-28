@@ -2,7 +2,18 @@
  const el=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const format=n=>Number(n).toLocaleString('en-PH');
- let locations=[];
+ let locations=[],page=0;
+ const pageSize=50;
+ function branchChoices(){
+  const area=el('weekArea').value;
+  options('weekBranch',view.rows.filter(r=>!area||r.area===area).map(r=>r.branch),'All branches');
+ }
+ function topOfRows(){
+  el('weekBody').closest('.allocation-table-scroll').scrollTop=0;
+ }
+ for(const [id,step] of [['weekPrev',-1],['weekNext',1]]){
+  el(id).onclick=()=>{page+=step;render();topOfRows()};
+ }
  let active,view,archive=false,busy=false,changes=new Map(),draft=false;
  function info(msg,error=false){el('weekMessage').textContent=msg;el('weekMessage').dataset.error=String(error)}
  const period=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -19,7 +30,7 @@
  }
  function filtered(){
   const area=el('weekArea').value,branch=el('weekBranch').value,status=el('weekStatus').value,q=el('weekSearch').value.trim().toLowerCase();
-  return view.rows.filter(r=>(!el("weekSource").value||el("weekSource").value===(r.source||"Unassigned"))&&(!area||r.area===area)&&(!branch||r.branch===branch)&&(!status||(status==='open'?r.pending>0:r.status===status))&&[r.model,r.brand,r.branch,r.sts].some(v=>String(v||'').toLowerCase().includes(q)));
+  return view.rows.filter(r=>(!el("weekSource").value||el("weekSource").value===(r.source||"Unassigned"))&&(!area||r.area===area)&&(!branch||r.branch===branch)&&(!status||(status==='open'?r.pending>0:r.status===status))&&[r.model,r.brand,r.branch,r.area,r.sts].some(v=>String(v||'').toLowerCase().includes(q)));
  }
  function cards(rows){
   const total=k=>rows.reduce((n,r)=>n+r[k],0),qty=total('quantity'),done=total('delivered'),carry=total('carried');
@@ -33,10 +44,17 @@
   if(!view)return;
   const editable=!window.scmGuest&&!archive,planner=editable&&!window.scmWarehouse,rows=filtered();
   cards(rows);
+  if(el('planShortcut'))el('planShortcut').hidden=!planner;
+  page=Math.max(0,Math.min(page,Math.ceil(rows.length/pageSize)-1));
+  const start=page*pageSize;
+  el('weekPager').hidden=rows.length<=pageSize;
+  el('weekPrev').disabled=page===0;
+  el('weekNext').disabled=start+pageSize>=rows.length;
+  el('weekCount').textContent=format(start+1)+'–'+format(Math.min(start+pageSize,rows.length))+' of '+format(rows.length);
   if(el('removeAll')){
     el('removeAll').hidden=archive||(!active.rows.length&&!active.history.length);
     el('archiveControls').hidden=!active.history.length;
-    el('archiveHint').textContent=archive?'Archived week · '+range(view.week_start):'Select an archived week above to review or delete it.';
+    el('archiveHint').textContent=archive?'Archived week · '+range(view.week_start):'Select an archived week to review or delete it.';
     el('removeArchive').hidden=!archive;
   }
   const groups=new Map();
@@ -49,13 +67,13 @@
    `<div class="source-progress"><div><b>${esc(name)}</b><span>${format(done)} of ${format(qty)} delivered</span></div><progress max="${qty}" value="${done}" aria-label="${esc(name)} delivery progress"></progress></div>`).join('');
 
   el('weekTitle').textContent=(archive?'Allocation History · ':'Current Allocations · ')+range(view.week_start);
-  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':window.scmWarehouse?(window.scmRole==='staff'?'Staff':'Warehouse')+' · Enter cumulative delivered quantity, STS No. and delivery date. Save to update status.':'Edit allocations or enter cumulative deliveries with an STS No. and delivery date. Save all changes before closing the week.';
+  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':window.scmWarehouse?(window.scmRole==='staff'?'Staff':'Warehouse')+' · Enter cumulative delivered quantity, STS No. and delivery date. Save to update status.':'Save delivery updates before closing the week.';
   el('weekInitial').hidden=!planner||active.rows.length>0||active.history.length>0;
   el('weekDelivery').hidden=!editable;el('weekClose').hidden=!planner;el('weekPlan').hidden=!planner;
   el('allocationPlanner').hidden=!planner;
   el('weekDelivery').disabled=!changes.size||busy;
   el('weekClose').disabled=busy||draft||changes.size>0||(!active.locked&&!active.rows.length);
-  el('weekBody').innerHTML=rows.map(r=>{
+  el('weekBody').innerHTML=rows.slice(start,start+pageSize).map(r=>{
    const v=changes.get(r.key)||r;
    const history=(r.updates||[]).slice().reverse().map(x=>'<p>'+esc(new Date(x.at).toLocaleString())+' · '+esc(x.user||'Warehouse')+' · '+x.previous+' → '+x.delivered+' '+esc(x.note)+'</p>').join('');
    const field=(k,label,kind='text')=>editable&&(!window.scmWarehouse||k!=='branch_comment')?`<input type="${kind}" data-field="${k}" aria-label="${label}" maxlength="${k==='sts'?200:500}" value="${esc(v[k])}">`:esc(r[k]||'—');
@@ -76,7 +94,7 @@
   view=data;archive=isArchive;
   options('weekSource',[...locations,...data.rows.map(r=>r.source),...(data.rows.some(r=>!r.source)?['Unassigned']:[])],'All sources');
   options('weekArea',data.rows.map(r=>r.area),'All areas');
-  options('weekBranch',data.rows.map(r=>r.branch),'All branches');
+  branchChoices();page=0;topOfRows();
   render();
  }
  function accept(data){
@@ -141,7 +159,7 @@
     let tr=[...el('weekBody').rows].find(x=>x.dataset.key===c.key);
     if(!tr){
       for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).value='';
-      render();
+      branchChoices();page=Math.floor(active.rows.findIndex(r=>r.key===c.key)/pageSize);render();
       tr=[...el('weekBody').rows].find(x=>x.dataset.key===c.key);
     }
     const field=tr.querySelector('[data-field='+missing+']');
@@ -167,8 +185,12 @@
   const data=await api('/close',{revision:active.revision,confirm_week:active.week_start});
   window.AllocationWorkspace.apply(data);info('Week archived. '+pending+' units carried into '+data.week_start+'.');
  });
- for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).addEventListener(id==='weekSearch'?'input':'change',render);
- el('weekReset').onclick=()=>{for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).value='';render()};
+ for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).addEventListener(id==='weekSearch'?'input':'change',()=>{
+   if(!view)return;
+   if(id==='weekArea')branchChoices();
+   page=0;render();topOfRows();
+ });
+ el('weekReset').onclick=()=>{for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).value='';if(view){branchChoices();page=0;render();topOfRows()}};
  if(el('allocationConfirm')){
   const dialog=el('allocationConfirm'),input=el('removalInput'),submit=el('confirmRemoval');
   let pending;
