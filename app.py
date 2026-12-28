@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dashboard import weekly, monitor
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, g, jsonify, render_template, request, send_file
 from pathlib import Path
 from io import BytesIO
 from datetime import datetime, timezone, timedelta
@@ -32,7 +32,7 @@ from dashboard.cloud_state import VercelBlobState
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
-APP_VERSION = "2.56.5"
+APP_VERSION = "2.57.1"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -276,6 +276,9 @@ def _invalidate_bootstrap_cache():
         _bootstrap_cache.clear()
         _presentation_input_cache.clear()
 
+
+from dashboard.accounts import install as install_accounts
+install_accounts(app, STATE_ROOT, IS_VERCEL, cloud_state)
 
 @app.before_request
 def _bind_vercel_oidc_and_hydrate_runtime():
@@ -817,7 +820,7 @@ def _weekly_write(action):
                         raise ValueError('Select a valid Source Location.')
                 plan=weekly.edit(plan,current,rows,week)
             elif action=='delivery':
-                plan=weekly.deliver(plan,current,payload.get('changes'),stamp,'Direct access')
+                plan=weekly.deliver(plan,current,payload.get('changes'),stamp,g.username,"admin" if g.admin else "staff")
             else:
                 if payload.get('confirm_week')!=current['week_start']:
                     raise ValueError('Confirm the active week to archive.')
@@ -874,7 +877,7 @@ def initial_distribution():
             plan=branch_allocation.load_plan(ALLOCATION_PLAN)
             if plan['rows'] or plan.get('history') or request.form.get('revision')!=branch_allocation.revision(plan):
                 return jsonify(error='Only an empty installation can initialize historical transfer figures.'),409
-            plan.update(rows=items,week_start=week,initialized_by='Direct access',saved_at=_now_local().isoformat())
+            plan.update(rows=items,week_start=week,initialized_by=g.username,saved_at=_now_local().isoformat())
             result=_weekly_response(plan,refs)
             _persist_small_state(ALLOCATION_PLAN,branch_allocation.save_plan(ALLOCATION_PLAN,plan))
         return jsonify(**result)
@@ -1266,7 +1269,7 @@ def admin_export_pptx():
     # Include the integrated Motorcycle Aging executive snapshot only when
     # Aging data is actually loaded. A global Clear Data therefore produces
     # no Aging slides and no stale values in the management deck.
-    data["aging_summary"] = aging_executive_summary() if aging_record_count() > 0 else None
+    data["aging_summary"] = aging_executive_summary() if "aging" in g.modules and aging_record_count() > 0 else None
     prepared = _presentation_inputs()
     all_branch_dashboards = prepared["branches"]
     reorder_brand = request.args.get("reorder_brand", "All Brands")
@@ -1745,7 +1748,7 @@ def _response_headers(response):
         response.headers["Expires"] = "0"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     return response
 

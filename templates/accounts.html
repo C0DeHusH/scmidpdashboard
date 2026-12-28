@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ 'Sign in' if login else 'Accounts' }} · SCM IDP Control Tower</title>
+<style>
+@view-transition{navigation:auto}
+*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#152c4b;font:15px/1.5 system-ui,sans-serif}
+main{max-width:930px;margin:5vh auto;padding:18px}main.login{max-width:450px;margin-top:10vh}
+header,summary,.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:22px}
+strong{letter-spacing:1.3px;font-size:12px}h1{margin:0;font-size:28px}p,small{color:#50657d}a{color:#1354ab}
+details,article{background:white;border:1px solid #d6dfe9;border-radius:14px;margin:12px 0;box-shadow:0 4px 14px #182c5106}
+summary{cursor:pointer;padding:18px;font-weight:650;overflow-wrap:anywhere}summary:after{content:'Edit';margin-left:auto;color:#1455ab}
+details[open] summary:after{content:'Close'}details:first-of-type summary:after{content:'+'}details[open]:first-of-type summary:after{content:'−'}
+article,.edit{padding:24px;border-top:4px solid #1d5faf}.edit{border-top:1px solid #d6dfe9}
+label{display:block;font-weight:600;font-size:14px}input:not([type=checkbox]),select,button{font:inherit;padding:11px;border:1px solid #bbc9dc;border-radius:8px;width:100%;margin:6px 0 16px}
+button{color:white;background:#1658bd;cursor:pointer;font-weight:650;border:none;margin:12px 0 0}
+.edit button{width:auto;padding:11px 20px}fieldset{border:1px solid #d6dfe9;border-radius:9px;margin:10px 0 16px;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px}
+input[type=checkbox]{accent-color:#155bbd;vertical-align:middle;width:17px;height:17px}
+span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4px 9px}.bad{color:#a51b30}.ok{color:#066446}
+</style></head><body><main class="{{'login' if login}}">
+<header><strong>SCM IDP CONTROL TOWER</strong>{% if not login %}<a href="/">Back to workspace</a>{% endif %}</header>
+{% if error %}<p role="alert" class="bad">{{ error }}</p>{% endif %}
+{% if login %}
+<article><h1>Sign in</h1><p>Use your staff or guest account.</p>
+<form method="post"><label>Username<input name="username" autocomplete="username" required autofocus maxlength="40"></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+<button>Sign in</button></form></article>
+{% else %}
+<h1>Accounts</h1>
+<p>Administrators manage accounts, imports and resets. Staff can save changes in assigned modules. Guests can view and download reports in their assigned modules.</p>
+{% if request.args.saved %}<p class="ok" role="status">Saved settings for {{request.args.saved}}.</p>{% endif %}
+{% for u in [none] + users %}
+<details {{'open' if not u and not request.args.saved}}>
+<summary>{% if u %}{{ u.username }} <span>{{u.role|title}}</span>
+<small class="{{'ok' if u.enabled else 'bad'}}">{{'Active' if u.enabled else 'Disabled'}}</small>
+<small>{{'All modules' if u.role=='admin' else u.modules.split()|length ~ ' of 5 modules'}}</small>
+{% else %}Create account{% endif %}</summary>
+<form method="post" class="edit">
+<input type="hidden" name="action" value="{{'edit' if u else 'create'}}">
+{% if u %}<input type="hidden" name="revision" value="{{u.revision}}">{% endif %}
+<div class="grid">
+<label>Username<input name="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,39}" value="{{u.username if u}}" {{'readonly' if u}}></label>
+<label>{{'Reset password (optional)' if u else 'Password'}}<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="At least 12 characters" {{'required' if not u}}></label>
+<label>Role<select name="role">{% for role in ['guest','staff','admin'] %}<option value="{{role}}" {{'selected' if u and role==u.role}}>{{role|title}}</option>{% endfor %}</select></label>
+</div>
+<label><input type="checkbox" name="enabled" {{'checked' if not u or u.enabled}}> Active account</label>
+<fieldset><legend>Modules to display and allow</legend><div class="grid">
+{% for key,title in modules.items() %}<label><input type="checkbox" name="modules" value="{{key}}" {{'checked' if u and key in u.modules.split()}}> {{title}}</label>{% endfor %}
+</div></fieldset>
+<p class="all">Administrators have access to all modules.</p>
+{% if u %}<small>Saving signs this account out on all devices.</small><br>{% endif %}
+<button>{{'Save changes' if u else 'Create account'}}</button></form></details>
+{% endfor %}
+<script>
+for(const form of document.querySelectorAll('.edit')){
+ const role=form.elements.role, group=form.querySelector('fieldset');
+ role.onchange=()=>{group.hidden=group.disabled=role.value==='admin';form.querySelector('.all').hidden=!group.hidden};
+ role.onchange();
+ form.onsubmit=e=>{if(!group.disabled&&!group.querySelector(':checked')){e.preventDefault();alert('Select at least one module.')}};
+}
+</script>{% endif %}</main></body></html>

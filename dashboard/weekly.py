@@ -48,7 +48,7 @@ def edit(plan,current,rows,week):
         raise ValueError('Keep all carried lines and lines with delivery updates in the plan.')
     return {**plan,'rows':saved,'week_start':week}
 
-def deliver(plan,current,changes,stamp,user='Direct access'):
+def deliver(plan,current,changes,stamp,user,role):
     if not isinstance(changes,list) or not changes:
         raise ValueError('Enter a delivery update.')
     by_key={r['key']:i for i,r in enumerate(current['rows'])}
@@ -78,7 +78,7 @@ def deliver(plan,current,changes,stamp,user='Direct access'):
         except ValueError:
             raise ValueError(f"{row['branch']} / {row['model']}: enter a valid Delivery Date before saving.") from None
         row['branch_comment']=a.clean(change.get('branch_comment',row.get('branch_comment')))[:1000]
-        row.setdefault('updates',[]).append(dict(at=stamp,previous=row.get('delivered',0),delivered=qty,note=note.strip(),role='Direct access',user=user,sts=row['sts'],delivery_date=row['delivery_date'],branch_comment=row['branch_comment']))
+        row.setdefault('updates',[]).append(dict(at=stamp,previous=row.get('delivered',0),delivered=qty,note=note.strip(),role=role,user=user,sts=row['sts'],delivery_date=row['delivery_date'],branch_comment=row['branch_comment']))
         row.update(delivered=qty,delivery_note=note.strip(),updated_at=stamp)
     plan['week_start']=current['week_start']
     return plan

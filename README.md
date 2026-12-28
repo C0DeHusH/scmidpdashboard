@@ -1,1 +1,99 @@
+# SCM IDP Control Tower v2.57.1
 
+## First sign-in
+
+1. Back up operational data. Deploy this entire package including dashboard/accounts.py. Retain your existing Blob and operational storage settings.
+2. On Vercel, keep your existing private Blob store connected or connect a private store to the project. The app uses its existing Blob credentials. Use separate stores or different SCM_BLOB_PREFIX values for preview and production.
+3. Set SCM_ADMIN_PASSWORD in Vercel environment variables to a unique password of 12–128 characters. Redeploy. Keep all credentials private.
+4. Open /login and sign in as admin. Open Accounts, expand admin and set a new password. Sign in again, then remove the initial password variable from the host. It is used only to initialize an new account file. Changing the environment value cannot reset an existing password.
+5. In Accounts choose Create account, enter a username and password, select Guest or Staff and check at least one module. Save and share credentials privately. Create an additional trusted administrator for recovery. Edit an account to change permissions, reset a password or clear Active account. Saving revokes that account’s sessions. The original admin and your own administrator account cannot be disabled or demoted by you.
+
+For Windows, put SCM_ADMIN_PASSWORD in a local .env file next to app.py before running run_windows.bat. The app creates accounts.sqlite3 in SCM_DATA_DIR (default uploads). Use HTTPS and SCM_COOKIE_SECURE=1 on shared hosts.
+
+Sessions last eight hours. Five failed sign-ins temporarily lock the account for five minutes. Sign out on shared devices. Removing the access of an existing user blocks subsequent requests. Already viewed or downloaded information cannot be recalled.
+
+## Dashboard charts
+
+Upload the complete static/vendor folder with the rest of this package. It includes Chart.js 4.4.7 and precompiled Tailwind CSS 3.4.17. Both workspaces use these local files. Google Fonts are optional. If the chart script is unavailable, the executive dashboard displays KPI values as text and retains the stock status table.
+
+## GitHub / Vercel upgrade
+
+1. Back up the existing private operational storage, including allocation history, before upgrading. Do not commit private data or credentials.
+2. Extract the ZIP. Upload the contents at the repository root, retaining app.py, requirements.txt, the dashboard, templates, static and data folders, and other deployment files. Use a clean private repository or clean branch if possible. Uploading via GitHub replaces matching files but does not delete obsolete files.
+3. Complete the first sign-in steps above and verify access using a restricted account.
+4. On a fresh installation, import your current private consolidated workbook through Data Operations > Data Import, or start with the blank allocation template. Ensure outputs and records are backed up.
+ 
+On Vercel the app keeps a small SQLite file in the private Blob store under SCM_BLOB_PREFIX/access/accounts.sqlite3. Use Python 3.11 or later with SQLite serialization support. Keep the store and prefix unchanged on upgrades. Back up the account file privately with your operational data. Existing local SQLite accounts are reused. Accounts from an external database are not automatically imported.
+
+The app reads the account file for each protected request. If two writes conflict, retry the last action. This setup is designed for small teams. If the private store is unreachable, sign-in is blocked to prevent temporary or inconsistent access. For a 503, check your private Blob connection and initial password. The /health endpoint only checks that the app process is running.
+
+## Local or persistent Python host
+
+Run run_windows.bat on Windows, or install and start manually using Python 3.11/3.12:
+
+```sh
+python -m pip install -r requirements.txt
+gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180
+```
+
+For Render, the included render.yaml blueprint defines a single instance and persistent disk; review hosting charges before provisioning. Set SCM_DATA_DIR to the same writable persistent storage directory during upgrades. Configure the initial password before running run_windows.bat.
+
+## Reading the aging report
+
+Choose Branch age for time since creation at the branch or Company age for time since incoming receipt. The four age ranges are mutually exclusive. The 91+ total includes all three older bands. Select a band to open the filtered unit list or select a branch to review its inventory. Branch rankings use quantities aged 91 days or more. The percentage uses each branch’s total. Download analysis opens the management workbook on Executive Summary. The existing unit export preserves the source layout.
+
+## Workspace access
+
+Administrators have all five modules, account management, consolidated import and Clear Data. Staff can save plans and update deliveries where assigned. Guests sign in with individual credentials and can view, filter, simulate and download reports from assigned modules. Guest changes cannot be saved to shared data. There is no anonymous guest login.
+
+Permissions apply to entire modules, including their data and reports. They do not restrict individual branches, areas, or warehouses. New delivery updates record the account and role. Clear Data does not remove accounts.
+
+Open Columns above either table. Check a field to show it or clear it to hide it. Select all controls the entire list. Each table remembers its own choices in this browser. Hidden fields keep their values and remain in exports. Missing required delivery fields reappear when you try to save.
+
+## Revising active allocations
+
+Use Edit next to a model in the active week or in the worksheet, including in maximized view. Partial and delivered lines retain all delivery activity. Enter a positive total at least equal to the units already delivered. Increasing a completed allocation reopens its balance. A reduced carryover counts only the retained units as carried in. The original carryover and prior archive are preserved. Delivery updates are merged on save. A competing plan edit or week change requires a reload.
+
+## Delivery dates and line actions
+
+You must enter a nonblank STS No. and a valid Delivery Date on each changed line, including note-only changes. Saving a batch with a missing STS No. or date focuses the first incomplete field and leaves all changes unsaved. Previously saved and archived records remain unchanged.
+
+In Edit allocations, use Add or Edit in the Actions column to change a single line. Accept changes saves that allocation immediately. Cancel discards changes made inside the dialog. Save Plan still commits the entire draft. Delete asks for confirmation. A deleted allocation may still appear as an unallocated catalog suggestion. Carried lines and lines with delivery activity are protected from deletion. Archived weeks remain read-only.
+
+The sidebar includes Sign out. Administrators also see Accounts and Data Operations.
+
+## Source locations
+
+Select a warehouse in Edit allocations or in column H of Download Template. Allocation Date stays in G. The built-in choices are GREATWALL and GENSAN. Blank sources appear as Unassigned. For additional warehouses, set SCM_EXTRA_SOURCES to comma-separated names in the server .env, restart the service and download a fresh template. Existing historical names remain visible. The standard planning template accepts a separate line for each source supplying a branch and model. The weekly dashboard shows delivered and allocated units for each source in the current filter selection. Weekly exports retain the recorded names.
+
+## Maximized tables and allocation dates
+
+Choose Maximize table on the weekly monitoring grid or allocation worksheet. Show filters reveals the filters in the expanded view. Restore table or Escape returns to the same table. Scroll horizontally for additional columns. The first column and headings stay visible.
+
+Download Template includes Allocation Date in column G. Use an Excel date, YYYY-MM-DD or MM/DD/YYYY. Older files without this column still work. A draft export includes the original date. Pending quantities retain their original date in the next week. For incremental imports, a different date on an already dated branch/model allocation creates a separate line.
+
+## Distribution monitoring and weekly sheets
+
+The monitoring grid follows the supplied distribution layout from Model through Branch Comment. Use horizontal scrolling for all 18 fields plus the delivery log. The model stays visible. The weekly view shows Monday through Saturday. The following week starts seven calendar days later. Lead time uses the difference between delivery and allocation dates in calendar days. Missing dates leave lead time blank. Reversed dates display Check dates.
+
+For an empty system only, choose Load existing distribution sheet. This imports the active worksheet directly into saved records, including existing actual transfers and STS details. A name such as DISTRIBUTION 01-05 TO 10 2026 sets the starting Monday. A sheet with an unrecognized date label defaults to the active week. Review the file before confirming. The example workbook is not preloaded.
+
+For ongoing weeks use Edit allocations and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, Add appends separate new rows, including repeated models and destinations. Import only incremental lines. Record actual delivery fields separately after setup. Enter source and allocation date in the planning worksheet. You can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
+
+Download weekly sheets exports all archived weeks and the saved active week in one Excel file. Close each week manually. Only pending quantities roll forward, with original source and allocation date. STS and delivery dates remain with the closed week. The new sheet has the same columns. Download draft provides the simpler planning report.
+
+## Weekly workflow
+
+1. Open Allocation to view, filter, and update the current week or view historical allocations.
+2. Open Allocation, select a Monday when starting a new plan, enter total units and save. Dashboard imports, exports and management edits are also available. Existing dated plans retain their start day. Undated plans default to the current Monday. Legacy quantities start as pending because the earlier version had no delivery records.
+3. Add new units to draft adds each imported quantity to the corresponding existing line. Use this option for incremental quantities only. Replace with full totals expects the complete plan including carried and delivered lines. Check the draft before saving. Reimporting an incremental file adds its units again.
+4. Enter the cumulative number delivered this week for each line and select Save delivery updates. For eight allocated and three delivered, enter 3. After two additional deliveries, enter 5. The system calculates Pending, Partial or Delivered. Explain decreases in the delivery note. The dashboard shows saved figures until the updates are committed.
+5. Confirm all delivery updates are saved, refresh the plan, then select Close week & carry forward pending units. This action closes the entire week including filtered-out rows. Closing is manual and irreversible in the dashboard. It creates the following seven-day period and carries only remaining units. A line with 8 allocated and 3 delivered carries 5 units and begins with 0 delivered. Adding 2 new units gives a total of 7. Completed lines remain in history.
+6. Use Allocation period to select an archived snapshot. Filter by branch, area, status or search. Fulfillment equals delivered divided by total allocated in the filtered view. The worksheet Excel download represents planned quantities. Use the weekly screen for delivery history.
+7. Refresh before editing when other staff have made updates. Conflicting saves are rejected. Record any unsaved changes before reloading. This tool does not post stock movements to Odoo.
+
+## Data and hosting
+
+Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
+
+Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.57.1.

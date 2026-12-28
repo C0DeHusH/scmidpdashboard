@@ -1,69 +1,180 @@
-"""Manage named accounts on the dashboard server."""
-import json, re, os
-from flask import request, jsonify, g
-from werkzeug.security import generate_password_hash
+"""Server-side accounts, session revocation and workspace policy."""
+import hashlib
+import os
+import re
+import secrets
+import time
+from .account_storage import account_db, PrivateAccounts, StorageError, Changed
 
-def register(app, root, lock, sessions, credentials):
-    path=root/'.scm_users.json'
-    def managed(name):
-        return name in ('superadmin','admin','warehouse') and any(
-            os.getenv('SCM_'+name.upper()+suffix) for suffix in ('_PASSWORD','_HASH'))
-    def users():
-        records={name:dict(role=name,enabled=True,hash=h) for name,h in credentials().items() if h}
-        if path.exists(): records.update(json.loads(path.read_text(encoding='utf8')))
-        # Only the dedicated host credential may grant Superadmin access.
-        records.pop('superadmin',None)
-        for name,h in credentials().items():
-            if not h:continue
-            if name=='superadmin':
-                records[name]=dict(role=name,enabled=True,hash=h)
-            elif managed(name):
-                records[name]['hash']=h
-        return records
-    def public(records):
-        return [{'name':k,'role':v['role'],'enabled':v['enabled'],'managed':managed(k)}
-                for k,v in sorted(records.items()) if k!='superadmin']
-    @app.route('/access/users',methods=['GET','POST'])
-    def account_directory():
-        if g.scm_role!='admin':return jsonify(error='Admin access required.'),403
-        with lock:
-            records=users()
-            if request.method=='GET':return jsonify(users=public(records),current=g.scm_user)
-            body=request.get_json(silent=True)
-            if not isinstance(body,dict):return jsonify(error='Invalid user.'),400
-            name=str(body.get('name','')).lower().strip()
-            role=body.get('role')
-            enabled=body.get('enabled')
-            password=body.get('password','')
-            if name=='superadmin' or role=='superadmin':
-                return jsonify(error='Superadmin is managed only by the server operator.'),403
-            if 'superadmin' in records and not g.is_superadmin and (
-                    name=='admin' or role=='admin' or records.get(name,{}).get('role')=='admin'):
-                return jsonify(error='Sign in as Superadmin to manage administrator accounts.'),403
-            if name in ('admin','warehouse') and managed(name) and (os.getenv('VERCEL') or os.getenv('VERCEL_ENV')):
-                return jsonify(error='This account is managed in Vercel. Change its project environment variable and redeploy.'),400
-            if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,49}',name) or name=='guest':
-                return jsonify(error='Use 3–50 letters, numbers, dots, hyphens or underscores. Guest is reserved.'),400
-            if role not in ('guest','warehouse','admin') or type(enabled)!=bool:
-                return jsonify(error='Choose a valid role and account status.'),400
-            if (body.get('create') is True)==(name in records):
-                return jsonify(error='Account already exists or has changed. Refresh the list.'),409
-            if name==g.scm_user and (not enabled or role!='admin'):
-                return jsonify(error='Another administrator must change your own access.'),400
-            if not isinstance(password,str) or ((password or name not in records) and (not 6<=len(password)<=256 or not password.strip())):
-                return jsonify(error='Use a password of 6–256 characters.'),400
-            if password and managed(name):
-                return jsonify(error='This password is configured by the server environment.'),400
-            overrides=json.loads(path.read_text()) if path.exists() else {}
-            value=dict(role=role,enabled=enabled)
-            if password:value['hash']=generate_password_hash(password)
-            elif name in records:value['hash']=records[name]['hash']
-            overrides[name]=value
-            tmp=path.with_suffix('.tmp')
-            tmp.write_text(json.dumps(overrides),encoding='utf8')
-            tmp.chmod(0o600)
-            tmp.replace(path)
-            for token,entry in list(sessions.items()):
-                if entry[2]==name and token!=request.cookies.get('scm_access'):sessions.pop(token)
-            return jsonify(users=public(users()),current=g.scm_user)
-    return users
+from flask import g, request, redirect, render_template, jsonify
+from werkzeug.security import generate_password_hash, check_password_hash
+
+MODULES = dict(dashboard="Executive Dashboard", management="Management Order Plan",
+               simulator="Branch Request Simulator", allocation="Allocation",
+               aging="Motorcycle Aging")
+READ = {
+    "dashboard": "api_bootstrap api_area api_branch api_status_summary admin_export_pptx",
+    "management": "api_management admin_export_management admin_print_management",
+    "simulator": "api_sim_branches api_branch_models api_model admin_export_request admin_print_request",
+    "allocation": "api_allocation distribution_download api_allocation_template api_allocation_export",
+    "aging": "aging.dashboard aging.dashboard_partial aging.unit_trace_partial aging.units aging.export_csv aging.export_xlsx aging.download_template"
+}
+WRITE = {
+    "management": "admin_management_allocations",
+    "allocation": "api_allocation_save weekly_delivery weekly_close initial_distribution api_allocation_import"
+}
+COOKIE = "scm_session"
+TTL = 8 * 3600
+
+
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def install(app, root, vercel, cloud=None):
+    db = account_db(app, root, PrivateAccounts(cloud) if vercel else None)
+
+    @app.errorhandler(StorageError)
+    def account_error(exc):
+        if isinstance(exc, Changed):
+            return "Another sign-in or edit changed the account file. Please retry.", 409
+        return "Account storage unavailable. Check private Blob access and initial admin password in README.md.", 503
+
+    def initialize():
+        with db() as sql:
+            sql("""CREATE TABLE IF NOT EXISTS scm_accounts (
+                username TEXT PRIMARY KEY, password_hash TEXT NOT NULL,
+                role TEXT NOT NULL, modules TEXT NOT NULL, enabled INTEGER NOT NULL,
+                failures INTEGER DEFAULT 0, retry_after BIGINT DEFAULT 0,
+                revision INTEGER DEFAULT 1)""")
+            sql("""CREATE TABLE IF NOT EXISTS scm_sessions (
+                token TEXT PRIMARY KEY, username TEXT REFERENCES scm_accounts(username),
+                expires BIGINT NOT NULL, revision INTEGER NOT NULL)""")
+            if not sql("SELECT 1 FROM scm_accounts LIMIT 1").fetchone():
+                password = os.getenv("SCM_ADMIN_PASSWORD", "")
+                if not 12 <= len(password) <= 128:
+                    raise RuntimeError("Set initial admin password")
+                sql("""INSERT INTO scm_accounts(username,password_hash,role,modules,enabled)
+                     VALUES ('admin',?,'admin','',1) ON CONFLICT(username) DO NOTHING""",
+                    generate_password_hash(password))
+
+
+    @app.before_request
+    def enforce():
+        ep = request.endpoint
+        if ep == "static":
+            return
+        if ep == "health" and not request.cookies.get(COOKIE):
+            return jsonify(version=app.config["APP_RELEASE"], status="running")
+        if request.method != "GET" and request.method != "HEAD":
+            if request.headers.get("Sec-Fetch-Site") not in (None, "same-origin"):
+                return jsonify(error="Same-origin request required."), 403
+            if not request.headers.get("Origin") and not request.headers.get("Sec-Fetch-Site") and not request.is_json:
+                return jsonify(error="Missing request origin."), 403
+        g.token = digest(request.cookies.get(COOKIE, ""))
+        try:
+            if vercel:
+                cloud.bind_request_oidc(request.headers.get("x-vercel-oidc-token", ""))
+            initialize()
+            if ep == "login":
+                return
+            with db() as sql:
+                user = sql("""SELECT a.username,a.role,a.modules FROM scm_sessions s
+                    JOIN scm_accounts a ON s.username=a.username
+                    WHERE s.token=? AND s.expires>? AND a.enabled=1 AND s.revision=a.revision""",
+                    g.token, int(time.time())).fetchone()
+        except StorageError:
+            raise
+        except Exception as exc:
+            app.logger.error("Account store unavailable (%s)", type(exc).__name__)
+            return "Account storage unavailable. Check storage and first administrator setup in README.md.", 503
+        if not user:
+            if request.path.startswith(("/api/", "/admin/")):
+                return jsonify(error="Sign in again."), 401
+            return redirect("/login", 303)
+        g.username = user["username"]
+        g.admin = user["role"] == "admin"
+        g.guest = user["role"] == "guest"
+        g.modules = list(MODULES) if g.admin else user["modules"].split()
+        if ep == "index" and g.modules == ["aging"]:
+            return redirect("/aging/")
+        if g.admin or ep in ("index", "logout"):
+            return
+        for key in g.modules:
+            if ep in READ[key].split() or (not g.guest and ep in WRITE.get(key, "").split()):
+                return
+        if ep == "accounts" or request.path.startswith("/aging/"):
+            return 'Access denied. <a href="/">Return to workspace</a>', 403
+        return jsonify(error="Access denied."), 403
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "GET":
+            return render_template("accounts.html", login=True)
+        name = request.form.get("username", "").strip().lower()
+        password = request.form.get("password", "")
+        now = int(time.time())
+        with db() as sql:
+            row = sql("SELECT * FROM scm_accounts WHERE username=?", name).fetchone()
+            if row and row["enabled"] and row["retry_after"] <= now:
+                if len(password) <= 128 and check_password_hash(row["password_hash"], password):
+                    token = secrets.token_urlsafe(32)
+                    sql("DELETE FROM scm_sessions WHERE expires<=? OR token=?", now, g.token)
+                    sql("UPDATE scm_accounts SET failures=0,retry_after=0 WHERE username=?", name)
+                    sql("INSERT INTO scm_sessions VALUES (?,?,?,?)", digest(token), name, now+TTL, row["revision"])
+                    response = redirect("/", 303)
+                    response.set_cookie(COOKIE, token, max_age=TTL, httponly=True, samesite="Lax",
+                                        secure=vercel or request.is_secure or os.getenv("SCM_COOKIE_SECURE")=="1")
+                    return response
+                sql("""UPDATE scm_accounts SET failures=CASE WHEN failures>=4 THEN 0 ELSE failures+1 END,
+                    retry_after=CASE WHEN failures>=4 THEN ? ELSE 0 END WHERE username=?""", now+300, name)
+        return render_template("accounts.html", login=True,
+                               error="Sign-in failed. After five failed attempts, wait five minutes."), 401
+
+    @app.post("/logout")
+    def logout():
+        with db() as sql:
+            sql("DELETE FROM scm_sessions WHERE token=?", g.token)
+        response = redirect("/login", 303)
+        response.delete_cookie(COOKIE)
+        return response
+
+    @app.route("/accounts", methods=["GET", "POST"])
+    def accounts():
+        with db() as sql:
+            def page(error="", status=200):
+                rows = sql("SELECT username,role,modules,enabled,revision FROM scm_accounts ORDER BY username").fetchall()
+                return render_template("accounts.html", users=rows, modules=MODULES, error=error), status
+            if request.method == "GET":
+                return page()
+            f = request.form
+            name = f.get("username", "").strip().lower()
+            role = f.get("role")
+            password = f.get("password", "")
+            enabled = int("enabled" in f)
+            selected = " ".join(k for k in MODULES if k in f.getlist("modules"))
+            create = f.get("action") == "create"
+            if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{2,39}", name):
+                return page("Use 3–40 letters, digits, dots, underscores or hyphens.", 400)
+            if role not in ("admin","staff","guest") or (role != "admin" and not selected):
+                return page("Choose a role and at least one module.", 400)
+            if (create or password) and not 12 <= len(password) <= 128:
+                return page("Passwords must contain 12–128 characters.", 400)
+            if not create and (name == g.username or name == "admin") and (role != "admin" or not enabled):
+                return page("Your own account and the original administrator must stay active administrators.", 400)
+            hashed = generate_password_hash(password) if password else None
+            if create:
+                result = sql("""INSERT INTO scm_accounts(username,password_hash,role,modules,enabled)
+                    VALUES (?,?,?,?,?) ON CONFLICT(username) DO NOTHING""", name, hashed, role, selected, enabled)
+                if not result.rowcount:
+                    return page("That username already exists.", 409)
+            else:
+                result = sql("""UPDATE scm_accounts SET role=?, modules=?, enabled=?,
+                    password_hash=COALESCE(?,password_hash),revision=revision+1,failures=0,retry_after=0
+                    WHERE username=? AND revision=?""", role, selected, enabled, hashed, name, f.get("revision", type=int))
+                if not result.rowcount:
+                    return page("Account changed. Review the latest settings and retry.", 409)
+                sql("DELETE FROM scm_sessions WHERE username=?", name)
+                if name == g.username:
+                    return redirect("/login", 303)
+        return redirect("/accounts?saved="+name, 303)
