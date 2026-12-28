@@ -1,4 +1,6 @@
-"""Role access for a single running dashboard instance."""
+"""Role access for persistent hosts and Vercel deployments."""
+from itsdangerous import URLSafeTimedSerializer, BadData
+import hashlib, hmac
 import os, secrets, time, json, threading
 from flask import request, jsonify, g
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -16,6 +18,26 @@ def install(app, root):
             if not 6<=len(value)<=256 or not value.strip():
                 raise RuntimeError(variable+' must contain 6–256 characters.')
             secrets_by_name[name]=generate_password_hash(value)
+    vercel=bool(os.getenv('VERCEL') or os.getenv('VERCEL_ENV'))
+    signing_key=os.getenv('SCM_SESSION_SECRET','') if vercel else ''
+    if signing_key and len(signing_key.strip())<32:
+        raise RuntimeError('SCM_SESSION_SECRET requires at least 32 random characters.')
+    signer=None
+    versions={}
+    if signing_key:
+        signer=URLSafeTimedSerializer(signing_key,salt='scm-staff-session-v1',
+            signer_kwargs={'digest_method':hashlib.sha256,'key_derivation':'hmac'})
+        # A fresh Werkzeug hash has a different salt on each worker. Bind cookies to
+        # the configured credential instead, without sending it to the browser.
+        for name in names:
+            prefix='SCM_'+name.upper()
+            source=os.getenv(prefix+'_PASSWORD') or os.getenv(prefix+'_HASH')
+            if source:
+                versions[name]=hmac.digest(signing_key.encode(),('account/'+name+'/'+source).encode(),'sha256').hex()
+    if vercel:
+        app.logger.warning('SCM login setup: missing host credentials for %s. Shared session signing: %s',
+           ', '.join(n for n in names if not secrets_by_name.get(n) and not os.getenv('SCM_'+n.upper()+'_HASH')) or 'none',
+           'enabled' if signer else 'off')
     def credentials():
         path = root / '.scm_roles.json'
         data = json.loads(path.read_text()) if path.exists() else {}
@@ -35,6 +57,18 @@ def install(app, root):
                 sessions.pop(token,None)
                 role = 'guest'
                 name = ''
+        if signer and token and request.endpoint!='static':
+            try:
+                ticket=signer.loads(token,max_age=28800)
+            except BadData:
+                ticket=None
+            if isinstance(ticket,dict):
+                identity=ticket.get('username')
+                if identity in versions and ticket.get('version')==versions[identity]:
+                    with lock:
+                        record=users().get(identity)
+                    if record and record['enabled'] and record['role']==ticket.get('role')==identity:
+                        role,name=identity,identity
         g.is_superadmin = role=='superadmin'
         if g.is_superadmin:
             role='admin'
@@ -81,7 +115,10 @@ def install(app, root):
         if not isinstance(password,str) or len(password)>256:
             return jsonify(error='Invalid sign-in.'),400
         with lock:
-            account=users().get(name)
+            directory=users()
+            if vercel and not directory:
+                return jsonify(error='Staff sign-in is not configured. The project owner must set the Vercel password variables and redeploy.'),503
+            account=directory.get(name)
         hashed=account.get('hash') if account else None
         ip, now = request.remote_addr, time.monotonic()
         with lock:
@@ -100,10 +137,13 @@ def install(app, root):
             sessions.pop(request.cookies.get(cookie,''),None)
             for old in list(sessions):
                 if sessions[old][1]<=now: sessions.pop(old)
-            sessions[token]=(role,now+28800,name)
+            if signer and name in versions and name==role:
+                token=signer.dumps(dict(username=name,role=role,version=versions[name],nonce=secrets.token_urlsafe(16)))
+            else:
+                sessions[token]=(role,now+28800,name)
         response=jsonify(ok=True)
         response.set_cookie(cookie,token,max_age=28800,httponly=True,samesite='Strict',
-                            secure=request.is_secure or os.getenv('SCM_SECURE_COOKIE')=='1')
+                            secure=vercel or request.is_secure or os.getenv('SCM_SECURE_COOKIE')=='1')
         return response
 
     @app.post('/access/leave')

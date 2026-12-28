@@ -40,6 +40,8 @@ def register(app, root, lock, sessions, credentials):
             if 'superadmin' in records and not g.is_superadmin and (
                     name=='admin' or role=='admin' or records.get(name,{}).get('role')=='admin'):
                 return jsonify(error='Sign in as Superadmin to manage administrator accounts.'),403
+            if name in ('admin','warehouse') and managed(name) and (os.getenv('VERCEL') or os.getenv('VERCEL_ENV')):
+                return jsonify(error='This account is managed in Vercel. Change its project environment variable and redeploy.'),400
             if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,49}',name) or name=='guest':
                 return jsonify(error='Use 3–50 letters, numbers, dots, hyphens or underscores. Guest is reserved.'),400
             if role not in ('guest','warehouse','admin') or type(enabled)!=bool:

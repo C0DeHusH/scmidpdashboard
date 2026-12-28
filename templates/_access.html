@@ -31,7 +31,9 @@
  </div>
  <section id="accountsPanel">
  <p>Guest can view and filter. Warehouse records deliveries. Admin manages allocations and users.</p>
- {% if is_superadmin %}
+ {% if on_vercel %}
+ <p>Configure superadmin, admin and warehouse in Vercel Environment Variables. Redeploy after a change. Local account edits and workspace preferences may be lost across instances.</p>
+ {% elif is_superadmin %}
  <div class="access-switch"><button type="button" data-restore="admin">Set up / reset Admin</button><button type="button" data-restore="warehouse">Set up / reset Warehouse</button></div>
  <p>Choose an account, enter a new password and save. Server-managed passwords must be changed on the host.</p>
  {% endif %}

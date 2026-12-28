@@ -1,6 +1,19 @@
-# SCM IDP Control Tower v2.56.0
+# SCM IDP Control Tower v2.56.1
 
-## Manual GitHub upload and first sign-in
+## Vercel sign-in recovery
+
+1. In your Vercel project open Settings → Environment Variables. Set these private keys for Production. Preview deployments use their own scope. Use a separate set of secrets for previews.
+   - SCM_SUPERADMIN_PASSWORD for username superadmin
+   - SCM_ADMIN_PASSWORD for username admin
+   - SCM_WAREHOUSE_PASSWORD for username warehouse
+   - SCM_SESSION_SECRET for shared sign-in across instances. Use a separate random value of at least 32 characters. A password manager can generate it. It is never used as a login password.
+2. Choose three distinct, long passwords. The accepted range is 6–256 characters. Enter each value alone, without surrounding quotes, the variable name or an equals sign. Avoid extra spaces. Keep secrets out of GitHub, screenshots and chat.
+3. Deploy the updated files. If a deployment was built before the secrets were saved, redeploy it. Open the new production URL and check /health for version 2.56.1. Sign in with a username above and its matching password. Vercel runtime logs identify missing settings by account name without displaying their values.
+4. If you rotate a password, redeploy. Sign out and close other sessions on shared machines. An eight-hour signed cookie works across instances with the same credentials and secret. Sign-out removes the cookie from the current browser. Rotate SCM_SESSION_SECRET and redeploy to invalidate all issued cookies on the new deployment. Retire or protect old deployments separately.
+
+Vercel password variables override legacy hashes. Serverless storage is temporary. Use the three environment-managed accounts on Vercel. Local named accounts, role changes, workspace permissions and operating data are not reliably shared across instances. Restrict site access before importing private records. For shared operational use, use the persistent server setup below. GitHub and Vercel logins are separate from dashboard credentials.
+
+## Manual GitHub upload and first sign-in on a persistent server
 
 1. Back up the existing server data folder, including hidden files, before upgrading. Use a fresh private GitHub repository or clean deployment branch. Existing files are not removed by an upload. Never upload the private workbook, logs, database, uploads folder, passwords or .env. If secrets were committed previously, rotate them.
 2. Extract the deployment ZIP. From the extracted folder, drag its files and folders into GitHub’s **Add file → Upload files** page. Keep app.py, requirements.txt and render.yaml at the repository root. Keep dashboard, templates, static and data intact. Commit the upload. The ZIP itself is not a runnable repository.
@@ -91,6 +104,6 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Admin Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives and role credentials survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.56.0.
+Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.56.1.
 
 The AUDIT files describe older releases. Run python -m unittest discover -s tests to verify the current version.
