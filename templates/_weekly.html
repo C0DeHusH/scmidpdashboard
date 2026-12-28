@@ -1,6 +1,12 @@
 <section id="weeklyPanel" class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
  <div class="allocation-heading"><div><h2 id="weekTitle">Weekly allocation</h2><p id="weekHelp"></p></div>
  <label class="allocation-week">Allocation period<select id="weekSelect"><option value="">Current Allocations</option></select></label></div>
+ {% if g.admin %}
+ <div id="archiveControls" hidden>
+  <span id="archiveHint">Select an archived week above to review or delete it.</span>
+  <button type="button" id="removeArchive" hidden>Delete selected archive</button>
+ </div>
+ {% endif %}
  <div class="allocation-cards" id="weekCards"></div>
  <div id="deliveryMeter" role="img"><div></div></div>
  <div id="sourceSummary" aria-label="Allocated units by warehouse"></div>
@@ -23,11 +29,11 @@
  </div>
  <div id="weekMessage" class="allocation-message" role="status"></div>
  <div class="allocation-table-scroll"><table class="allocation-table">
- <thead><tr><th>Model</th><th>Class</th><th>Inv. Qty Total</th><th>DoI (Branch)</th><th>Stock Status (Branch)</th><th>Qty Transfer</th><th>Actual Transfer</th><th>Remaining Transfer</th><th>From (Source Location)</th><th>To (Destination Location)</th><th>Area</th><th>Remarks</th><th>STS No.</th><th>Allocation Date</th><th>Delivery Date</th><th>Lead Time (days)</th><th>Status</th><th>Branch Comment</th><th>Delivery Note / Log</th></tr></thead>
+ <thead><tr><th>Model</th><th>Brand</th><th>Class</th><th>Inv. Qty Total</th><th>DoI (Branch)</th><th>Stock Status (Branch)</th><th>Qty Transfer</th><th>Actual Transfer</th><th>Remaining Transfer</th><th>From (Source Location)</th><th>To (Destination Location)</th><th>Area</th><th>Remarks</th><th>STS No.</th><th>Allocation Date</th><th>Delivery Date</th><th>Lead Time (days)</th><th>Status</th><th>Branch Comment</th><th>Delivery Note / Log</th></tr></thead>
  <tbody id="weekBody"></tbody></table></div>
  {% if g.admin %}
  <div class="allocation-removal">
-   <button type="button" id="removeArchive" hidden>Delete selected archive</button>
+
    <button type="button" id="removeAll" hidden>Clear all allocations</button>
  </div>
  <dialog id="allocationConfirm" aria-labelledby="removalTitle">

@@ -1,6 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ 'Sign in' if login else 'Accounts' }} · SCM IDP Control Tower</title>
+<script>
+(() => {
+ const media=window.matchMedia('(prefers-color-scheme: light)');
+ const sync=()=>{
+   let saved;
+   try{saved=localStorage.getItem('scm-theme')}catch{}
+   document.documentElement.dataset.theme=['dark','light'].includes(saved)?saved:(media.matches?'light':'dark');
+ };
+ sync();
+ window.addEventListener('pageshow',sync);
+ window.addEventListener('storage',sync);
+ media.addEventListener?.('change',sync);
+})();
+</script>
 <style>
 @view-transition{navigation:auto}
 *{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#152c4b;font:15px/1.5 system-ui,sans-serif}
@@ -18,6 +32,22 @@ button{color:white;background:#1658bd;cursor:pointer;font-weight:650;border:none
 input[type=checkbox]{accent-color:#155bbd;vertical-align:middle;width:17px;height:17px}
 span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4px 9px}.bad{color:#a51b30}.ok{color:#066446}
 @media(max-width:550px){main,main.login{margin:12px auto;padding:12px}article,.edit{padding:15px}fieldset,.grid>*{min-width:0}input,select{font-size:16px!important}summary{padding:12px;gap:8px}.grid{grid-template-columns:minmax(0,1fr)}}
+
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+[data-theme=dark] body{background:#061327;color:#f4f8ff}
+[data-theme=dark] :is(details,article){background:#0e203a;border-color:#284564;box-shadow:0 14px 44px #0003}
+[data-theme=dark] article{border-top-color:#579cfc}
+[data-theme=dark] :is(p,small){color:#b8cde5}
+[data-theme=dark] :is(a,summary:after){color:#91c7ff}
+[data-theme=dark] :is(input:not([type=checkbox]),select){background:#08182c;border-color:#456689;color:#f4f8ff}
+[data-theme=dark] input::placeholder{color:#a3bbd7}
+[data-theme=dark] :is(.edit,fieldset){border-color:#324c6c}
+[data-theme=dark] span{color:#b8dcff;background:#183960}
+[data-theme=dark] .ok{color:#6ce6bd}
+[data-theme=dark] .bad{color:#ffabb5}
+[data-theme=dark] button{background:#2062c8}
+:focus-visible{outline:3px solid #579cfc;outline-offset:2px}
 </style></head><body><main class="{{'login' if login}}">
 <header><strong>SCM IDP CONTROL TOWER</strong>{% if not login %}<a href="/">Back to workspace</a>{% endif %}</header>
 {% if error %}<p role="alert" class="bad">{{ error }}</p>{% endif %}

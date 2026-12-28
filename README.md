@@ -1,4 +1,4 @@
-# SCM IDP Control Tower v2.59.0
+# SCM IDP Control Tower v2.59.1
 
 ## Test locally with sample data
 
@@ -12,13 +12,17 @@ Use run_windows.bat instead for a persistent installation. Test passwords do not
 
 ## Admin allocation controls
 
-Download weekly sheets for a copy before deleting. Save or discard any pending edits first. The buttons are below the weekly table.
+Download weekly sheets for a copy before deleting. Save or discard any pending edits first. Select an archived week in Allocation period to show Delete selected archive directly below the selector. Clear all allocations remains below the current weekly table.
 
 - Select a past period and choose Delete selected archive. Enter the exact confirmation shown. Only the selected week and its delivery log are removed. Current carried quantities remain.
 - Select Current and choose Clear all allocations. Enter CLEAR ALL. This permanently deletes every current line, archived week and delivery log regardless of filters. Inventory imports, Aging, Management plans and accounts remain.
 - Data Operations > Clear Data is a separate, wider reset. Avoid it when clearing allocations only.
 
 The minimum password length is four characters. Choose longer, unique passwords for live accounts.
+
+## Display settings
+
+Sign in and Accounts follow the light or dark mode selected in the workspace. Show or hide Model and Brand independently in Columns. The weekly view shows the branch under To (Destination Location). Weekly exports include Brand in column S so existing transfer columns remain unchanged. Older sheets without a brand still load.
 
 ## Guest landing page
 
@@ -124,4 +128,4 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and read-only weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.59.0.
+Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.59.1.

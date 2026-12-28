@@ -98,12 +98,12 @@
     const visible=rows.slice(page*pageSize,(page+1)*pageSize);
     el('allocationRows').innerHTML=visible.map(r=>'<tr data-key="'+h(r.key)+'" data-allocated="'+Boolean(r.quantity>0)+'" data-unmatched="'+!r.matched+'">'+
       '<td><small>'+h(r.area||(r.matched?'Unassigned':'Not in SCM workbook'))+'</small><strong>'+h(r.branch)+'</strong></td>'+
-      '<td><small>'+h(r.brand||'—')+'</small><strong>'+h(r.model)+'</strong></td>'+
+      '<td><strong>'+h(r.model)+'</strong></td><td>'+h(r.brand||'—')+'</td>'+
       '<td>'+h(r.class||'—')+'</td><td>'+h(r.stock_status||'—')+'</td><td>'+num(r.sales_3m)+'</td><td>'+num(r.inventory)+'</td><td>'+num(r.doi)+'</td><td>'+num(r.suggested_transfer)+'</td>'+
       '<td>'+sourceSelect(r)+'</td><td><input type="date" aria-label="Allocation date" data-field="allocation_date" '+(r.carried&&r.allocation_date?'readonly':'')+' value="'+h(r.allocation_date)+'"></td>'+
       '<td><input type="number" min="0" max="1000000" step="1" aria-label="Allocation quantity for '+h(r.branch+' '+r.model)+'" data-field="quantity" value="'+(r.quantity||0)+'"></td>'+
       '<td data-projected>'+projected(r)+'</td><td><input type="text" maxlength="1000" aria-label="Remarks for '+h(r.branch+' '+r.model)+'" data-field="remarks" value="'+h(r.remarks||'')+'"></td><td class="line-tools">'+lineActions(r)+'</td></tr>').join('')||
-      '<tr><td colspan="14" style="text-align:center;padding:2rem">No matching allocation lines. Import the SCM workbook or change the filters.</td></tr>';
+      '<tr><td colspan="15" style="text-align:center;padding:2rem">No matching allocation lines. Import the SCM workbook or change the filters.</td></tr>';
     for(const tr of el('allocationRows').querySelectorAll('tr[data-key]')){
       if(saved.has(tr.dataset.key))tr.querySelectorAll('[data-field]').forEach(n=>n.disabled=true);
     }

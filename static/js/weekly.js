@@ -35,6 +35,8 @@
   cards(rows);
   if(el('removeAll')){
     el('removeAll').hidden=archive||(!active.rows.length&&!active.history.length);
+    el('archiveControls').hidden=!active.history.length;
+    el('archiveHint').textContent=archive?'Archived week · '+range(view.week_start):'Select an archived week above to review or delete it.';
     el('removeArchive').hidden=!archive;
   }
   const groups=new Map();
@@ -58,14 +60,14 @@
    const history=(r.updates||[]).slice().reverse().map(x=>'<p>'+esc(new Date(x.at).toLocaleString())+' · '+esc(x.user||'Warehouse')+' · '+x.previous+' → '+x.delivered+' '+esc(x.note)+'</p>').join('');
    const field=(k,label,kind='text')=>editable&&(!window.scmWarehouse||k!=='branch_comment')?`<input type="${kind}" data-field="${k}" aria-label="${label}" maxlength="${k==='sts'?200:500}" value="${esc(v[k])}">`:esc(r[k]||'—');
    const delta=r.delivery_date&&r.allocation_date?(Date.parse(r.delivery_date)-Date.parse(r.allocation_date))/86400000:null;
-   return `<tr data-key="${esc(r.key)}"><td>${planner?'<button type="button" class="edit-week-line">Edit</button>':''}<strong>${esc(r.model)}</strong><small>${esc(r.branch)} · ${esc(r.brand)} ${r.carried?' · '+r.carried+' carried':''}</small></td>
+   return `<tr data-key="${esc(r.key)}"><td>${planner?'<button type="button" class="edit-week-line">Edit</button>':''}<strong>${esc(r.model)}</strong>${r.carried?'<small>'+esc(r.carried)+' carried</small>':''}</td><td>${esc(r.brand||'—')}</td>
    <td>${esc(r.class||'—')}</td><td>${esc(r.inventory??'—')}</td><td>${esc(r.doi??'—')}</td><td>${esc(r.stock_status||'—')}</td><td>${r.quantity}</td>
    <td>${editable?'<input aria-label="Actual transfer '+esc(r.branch+' '+r.model)+'" type="number" min="0" step="1" max="'+r.quantity+'" value="'+esc(v.delivered)+'">':r.delivered}</td>
    <td>${r.pending}</td><td><span class="warehouse-tag" data-location="${esc(r.source)}">${esc(r.source||'Unassigned')}</span></td><td>${esc(r.branch)}</td><td>${esc(r.area||'—')}</td><td>${esc(r.remarks)}</td>
    <td>${field('sts','STS No.')}</td><td>${esc(r.allocation_date||'—')}</td><td>${field('delivery_date','Delivery date','date')}</td>
    <td>${delta===null?'—':delta<0?'Check dates':delta}</td><td><span class="week-status ${r.status}">${r.status}</span></td>
    <td>${field('branch_comment','Branch comment')}</td><td>${field('delivery_note','Delivery note')}${history?'<details><summary>Update history</summary>'+history+'</details>':''}</td></tr>`
-  }).join('')||'<tr><td colspan="19">No saved lines match this view.</td></tr>';
+  }).join('')||'<tr><td colspan="20">No saved lines match this view.</td></tr>';
   const labels=Array.from(el('weekBody').closest('table').tHead.rows[0].cells,c=>c.textContent);
   for(const tr of el('weekBody').rows)Array.from(tr.cells).forEach((cell,i)=>cell.dataset.label=labels[i]);
   info(archive?rows.length+' archived lines in view':changes.size?changes.size+' unsaved delivery updates. Totals show the last saved quantities.':draft?'Unsaved plan changes. Save below before closing the week.':rows.length+' saved lines in view');

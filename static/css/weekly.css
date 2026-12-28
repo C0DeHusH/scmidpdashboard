@@ -5,7 +5,7 @@
 #weeklyPanel .week-tools select,#weeklyPanel .week-tools input{display:block;margin-top:4px}
 #weeklyPanel .allocation-table{min-width:1030px}
 #weeklyPanel .allocation-table td{text-align:left}
-#weeklyPanel .allocation-table td:nth-child(n+3):nth-child(-n+7){text-align:center}
+#weeklyPanel .allocation-table td:nth-child(n+4):nth-child(-n+8){text-align:center}
 #weeklyPanel .allocation-table td:last-child{overflow-wrap:anywhere;min-width:160px;max-width:320px}
 #weeklyPanel .allocation-table input[type=text]{width:200px}
 #weeklyPanel .allocation-card strong{font-size:1.35rem}
@@ -22,13 +22,13 @@
 #weeklyPanel .allocation-table td{min-width:88px;overflow-wrap:anywhere}
 #weeklyPanel .allocation-table :is(th,td):first-child{position:sticky;left:0;min-width:176px;z-index:1;background:var(--surface,#fff)}
 #weeklyPanel .allocation-table th:first-child{z-index:3}
-#weeklyPanel .allocation-table td:nth-child(6){background:#3b82f61a;font-weight:800}
-#weeklyPanel .allocation-table td:nth-child(7){background:#16a34a19;color:inherit;font-weight:800}
-#weeklyPanel .allocation-table td:nth-child(8){text-align:center;background:#f59e0b20;font-weight:800}
-#weeklyPanel .allocation-table td:is(:nth-child(9),:nth-child(10),:nth-child(12),:nth-child(13),:nth-child(18)){min-width:155px}
-#weeklyPanel .allocation-table td:is(:nth-child(14),:nth-child(15)){min-width:126px;white-space:nowrap}
+#weeklyPanel .allocation-table td:nth-child(7){background:#3b82f61a;font-weight:800}
+#weeklyPanel .allocation-table td:nth-child(8){background:#16a34a19;color:inherit;font-weight:800}
+#weeklyPanel .allocation-table td:nth-child(9){text-align:center;background:#f59e0b20;font-weight:800}
+#weeklyPanel .allocation-table td:is(:nth-child(10),:nth-child(11),:nth-child(13),:nth-child(14),:nth-child(19)){min-width:155px}
+#weeklyPanel .allocation-table td:is(:nth-child(15),:nth-child(16)){min-width:126px;white-space:nowrap}
 #weeklyPanel .allocation-table td input[type=text]{width:150px}
 #weeklyPanel .allocation-table-scroll{max-height:56vh}
 #weeklyPanel .allocation-table td input[type=date],#allocationPlanner input[type=date]{min-width:146px}
 #weeklyPanel #weekFile{display:none!important}
-#allocationPlanner tr[data-allocated=true] td:nth-child(11){background:#3b82f61a}
+#allocationPlanner tr[data-allocated=true] td:nth-child(12){background:#3b82f61a}
