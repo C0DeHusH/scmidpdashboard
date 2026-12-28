@@ -1,4 +1,24 @@
-# SCM IDP Control Tower v2.58.0
+# SCM IDP Control Tower v2.59.0
+
+## Test locally with sample data
+
+On Windows, install Python 3.11 or newer with Python on PATH, extract the ZIP and double-click TEST_LOCAL.bat. The first run needs internet access to install dependencies. Keep the console open. The launcher opens a browser and prints the local URL and a fresh test password.
+
+On macOS or Linux, use a Python virtual environment. Run `python -m pip install -r requirements.txt` and `python local_test.py` from the extracted folder.
+
+The guest view opens first. Sign in as admin, staff or warehouse using the test password shown in the console. Try a delivery update as staff, then sign in as admin and delete the sample archive. The test contains four sample allocation lines and one archived week. For dashboard and Aging charts, import a compatible workbook as admin. The launcher uses a temporary directory and ignores cloud storage settings. Press Ctrl+C to stop. Restarting creates new sample data and a new password.
+
+Use run_windows.bat instead for a persistent installation. Test passwords do not apply to that installation or to Vercel.
+
+## Admin allocation controls
+
+Download weekly sheets for a copy before deleting. Save or discard any pending edits first. The buttons are below the weekly table.
+
+- Select a past period and choose Delete selected archive. Enter the exact confirmation shown. Only the selected week and its delivery log are removed. Current carried quantities remain.
+- Select Current and choose Clear all allocations. Enter CLEAR ALL. This permanently deletes every current line, archived week and delivery log regardless of filters. Inventory imports, Aging, Management plans and accounts remain.
+- Data Operations > Clear Data is a separate, wider reset. Avoid it when clearing allocations only.
+
+The minimum password length is four characters. Choose longer, unique passwords for live accounts.
 
 ## Guest landing page
 
@@ -12,8 +32,8 @@ Warehouse can update delivered quantity, STS No., delivery date and delivery not
 
 1. Back up operational data. Deploy this entire package including dashboard/accounts.py. Retain your existing Blob and operational storage settings.
 2. On Vercel, keep your existing private Blob store connected or connect a private store to the project. The app uses its existing Blob credentials. Use separate stores or different SCM_BLOB_PREFIX values for preview and production.
-3. Set SCM_ADMIN_PASSWORD in Vercel environment variables to a unique password of 12–128 characters. Redeploy. Keep all credentials private.
-4. Open /login and sign in as admin. Open Accounts, expand admin and set a new password. Sign in again, then remove the initial password variable from the host. It is used only to initialize an new account file. Changing the environment value cannot reset an existing password.
+3. Set SCM_ADMIN_PASSWORD in Vercel environment variables to a unique password of 4–128 characters. Redeploy. Keep all credentials private.
+4. Open /login and sign in as admin. Open Accounts, expand admin and set a new password. Sign in again, then remove the initial password variable from the host. It is used only to initialize a new account file. Changing the environment value cannot reset an existing password.
 5. In Accounts choose Create account, enter a username and password, select Warehouse for delivery updates or choose Guest or Staff and check at least one module. Save and share credentials privately. Create an additional trusted administrator for recovery. Edit an account to change permissions, reset a password or clear Active account. Saving revokes that account’s sessions. The original admin and your own administrator account cannot be disabled or demoted by you.
 
 For Windows, put SCM_ADMIN_PASSWORD in a local .env file next to app.py before running run_windows.bat. The app creates accounts.sqlite3 in SCM_DATA_DIR (default uploads). Use HTTPS and SCM_COOKIE_SECURE=1 on shared hosts.
@@ -33,7 +53,7 @@ Upload the complete static/vendor folder with the rest of this package. It inclu
  
 On Vercel the app keeps a small SQLite file in the private Blob store under SCM_BLOB_PREFIX/access/accounts.sqlite3. Use Python 3.11 or later. The account snapshot is opened as a temporary SQLite file and saved back to private Blob only after a successful change. Keep the store and prefix unchanged on upgrades. Back up the account file privately with your operational data. Existing local SQLite accounts are reused. Accounts from an external database are not automatically imported.
 
-The app reads the account file for each protected request. If two writes conflict, retry the last action. This setup is designed for small teams. If the private store is unreachable, sign-in is blocked to prevent temporary or inconsistent access. For an account setup error, follow the instruction on the sign-in page. If the password is missing, add SCM_ADMIN_PASSWORD to the Production environment with 12–128 characters and redeploy. If Blob credentials are missing, connect your private Blob store to the project and deployment environment. If Blob read or save fails with HTTP 401/403, verify store access and the connection's permissions. If the saved file is invalid, keep a backup and restore a known-good account file. Do not delete your existing account file to troubleshoot. Existing accounts and passwords from v2.57.1 are retained. The /health endpoint only checks that the app process is running.
+The app reads the account file for each protected request. If two writes conflict, retry the last action. This setup is designed for small teams. If the private store is unreachable, sign-in is blocked to prevent temporary or inconsistent access. For an account setup error, follow the instruction on the sign-in page. If the password is missing, add SCM_ADMIN_PASSWORD to the Production environment with 4–128 characters and redeploy. If Blob credentials are missing, connect your private Blob store to the project and deployment environment. If Blob read or save fails with HTTP 401/403, verify store access and the connection's permissions. If the saved file is invalid, keep a backup and restore a known-good account file. Do not delete your existing account file to troubleshoot. Existing accounts and passwords from v2.57.1 are retained. The /health endpoint only checks that the app process is running.
 
 ## Local or persistent Python host
 
@@ -52,7 +72,7 @@ Choose Branch age for time since creation at the branch or Company age for time 
 
 ## Workspace access
 
-Administrators have all five modules, account management, consolidated import and Clear Data. Staff can save plans and update deliveries where assigned. Named guests sign in with individual credentials and can view, filter, simulate and download reports from assigned modules. Guest changes cannot be saved to shared data.
+Administrators have all five modules, account management, consolidated import and Clear Data. Staff can view assigned modules and download their reports. Only users assigned Allocation can submit delivery updates. Staff cannot save plans, edit branch comments, import, close weeks, delete archives or clear allocations. Named guests sign in with individual credentials and can view, filter, simulate and download reports from assigned modules. Guest changes cannot be saved to shared data.
 
 Permissions apply to entire modules, including their data and reports. They do not restrict individual branches, areas, or warehouses. New delivery updates record the account and role. Clear Data does not remove accounts.
 
@@ -102,6 +122,6 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 ## Data and hosting
 
-Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
+Active allocations and read-only weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.58.0.
+Use HTTPS with external access controls when deployed on a shared host. Check /health for version 2.59.0.

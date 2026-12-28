@@ -77,7 +77,7 @@ def deliver(plan,current,changes,stamp,user,role):
             row['delivery_date']=monitor.day(supplied)
         except ValueError:
             raise ValueError(f"{row['branch']} / {row['model']}: enter a valid Delivery Date before saving.") from None
-        if role != 'warehouse':
+        if role not in ("warehouse","staff"):
             row['branch_comment']=a.clean(change.get('branch_comment',row.get('branch_comment')))[:1000]
         row.setdefault('updates',[]).append(dict(at=stamp,previous=row.get('delivered',0),delivered=qty,note=note.strip(),role=role,user=user,sts=row['sts'],delivery_date=row['delivery_date'],branch_comment=row.get('branch_comment','')))
         row.update(delivered=qty,delivery_note=note.strip(),updated_at=stamp)

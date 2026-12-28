@@ -1,0 +1,107 @@
+/* All workspaces */
+#workspace, #workspace > div, #workspace main, #workspace section, #workspace article,
+#workspace .grid > *, .workspace-hero-main,.workspace-hero-meta,.allocation-heading > *{min-width:0}
+#workspace :is(button,select,input,textarea){max-width:100%}
+#workspace canvas{max-width:100%}
+#workspace .workspace-title{font-size:clamp(1.35rem,2.25vw,2rem)!important;line-height:1.18;overflow-wrap:anywhere}
+#workspace .workspace-subtitle,#weeklyPanel #weekHelp{font-size:14px!important;line-height:1.5}
+#workspace .workspace-hero{border-left:4px solid #478aed;padding:clamp(14px,1.6vw,24px)}
+#workspace .workspace-chip{white-space:normal;overflow-wrap:anywhere}
+#workspace .workspace-chip[href]{background:#1855ad!important;color:white!important;padding:10px 16px}
+#workspace .workspace-hero-meta{flex-wrap:wrap}
+#workspace :is(.allocation-table-scroll,.overflow-x-auto,.overflow-auto,.scrollbar,.table-scroll){max-width:100%;overscroll-behavior-inline:contain}
+#workspace :is(td,th){font-size:max(13px,.81rem)}
+#workspace :is(.text-xs,.allocation-message,.age-totals small,.chart-head p){font-size:13px}
+#workspace :focus-visible,#allocationConfirm :focus-visible{outline:3px solid #539cf4;outline-offset:2px}
+#weeklyPanel .allocation-heading h2{font-size:clamp(17px,1.6vw,23px);line-height:1.4}
+#weeklyPanel :is(.week-tools,.allocation-heading) label{font-size:13px;font-weight:650}
+#weeklyPanel .week-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));align-items:end}
+#weeklyPanel :is(.week-tools,.allocation-heading) :is(select,input){height:42px;width:100%;min-width:0;font-size:14px}
+#weeklyPanel .allocation-actions :is(button,a),.allocation-removal button,#allocationConfirm button{font-size:13px;line-height:1.35;white-space:normal;min-height:40px;height:auto;padding:9px 13px;border-radius:9px;text-align:center}
+#weeklyPanel #weekCards{grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border-radius:14px}
+#weeklyPanel #weekCards .allocation-card{background:var(--surface);padding:clamp(10px,1.2vw,18px);border:0}
+#weeklyPanel #weekCards .allocation-card span{font-size:13px}
+#weeklyPanel #weekCards .allocation-card strong{font-size:clamp(20px,2vw,32px);line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#weeklyPanel #weekCards .allocation-card:nth-child(4){background:var(--sea-bg)}
+#weeklyPanel #weekCards .allocation-card:nth-child(5){background:var(--amber-bg)}
+#weeklyPanel #weekCards .allocation-card:last-child{background:linear-gradient(120deg,#103365,#185ca5)}
+#deliveryMeter{height:9px;margin-top:9px;background:#f1b64b;border-radius:20px;overflow:hidden}
+#deliveryMeter div{height:100%;background:#10aa93}
+#weeklyPanel #sourceSummary{gap:12px}
+#sourceSummary .source-progress{padding:12px 14px;background:var(--tint);border:1px solid var(--line);border-radius:11px;min-width:0}
+#sourceSummary .source-progress div{font-size:13px;flex-wrap:wrap}
+#sourceSummary .source-progress progress{height:8px}
+.allocation-removal{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.allocation-removal button{color:#c32a41;border:1px solid #e5929d;background:#fff4f4;font-weight:700}
+#allocationConfirm{margin:auto;width:min(440px,93vw);max-height:90dvh;padding:24px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px}
+#allocationConfirm::backdrop{background:#041426aa;backdrop-filter:blur(3px)}
+#allocationConfirm h3{font-size:21px;font-weight:800}
+#allocationConfirm p{font-size:15px;margin:12px 0 16px}
+#allocationConfirm input{margin:8px 0 18px;font-size:16px}
+#allocationConfirm form>div{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#allocationConfirm #confirmRemoval{background:#ba233e;color:white;font-weight:700}
+#allocationConfirm #cancelRemoval{border:1px solid var(--border)}
+@media(max-width:1200px){
+ #weeklyPanel #weekCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #workspace .workspace-hero{flex-wrap:wrap;gap:12px}
+}
+@media(max-width:760px){
+ #workspace .workspace-hero{display:flex;flex-direction:column;align-items:flex-start}
+ #workspace .workspace-hero-meta{justify-content:flex-start;width:100%}
+ #workspace .workspace-eyebrow{font-size:10px;line-height:1.5;white-space:normal}
+ #workspace :is(.workspace-subtitle,.workspace-title,.allocation-heading,.allocation-week,.chart-head,.management-filters,.week-tools){max-width:100%;overflow-wrap:anywhere}
+ #workspace :is(.chart-head,.filter-foot,.allocation-heading,.allocation-pagination){flex-wrap:wrap}
+ #workspace .allocation-week,#weeklyPanel .allocation-heading>div{width:100%}
+ #weeklyPanel .week-tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #weeklyPanel .week-tools label{min-width:0}
+ #weeklyPanel .week-tools label:last-child{grid-column:1/-1}
+ #weeklyPanel .allocation-actions>:is(button,a){flex:1 1 125px;justify-content:center}
+ #weeklyPanel .allocation-actions #weekDelivery{flex-basis:100%;order:-1}
+ #weeklyPanel .allocation-table-scroll{max-height:66dvh}
+ #weeklyPanel .allocation-table:not([hidden]),#weeklyPanel .allocation-table tbody{display:block;width:100%!important;min-width:0!important}
+ #weeklyPanel .allocation-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ #weeklyPanel .allocation-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--surface);border-radius:14px;border:1px solid var(--line);margin-bottom:15px;overflow:hidden}
+ #weeklyPanel .allocation-table tbody tr td{display:block;min-width:0!important;width:auto!important;max-width:none!important;position:static!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere;padding:10px!important;font-size:14px!important;line-height:1.4}
+ #weeklyPanel .allocation-table td:not([colspan]):not(:first-child):before{content:attr(data-label);display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+ #weeklyPanel .allocation-table tbody tr td:is(:first-child,:nth-child(12),:nth-child(18),:nth-child(19),:nth-child(15),:nth-child(13)){grid-column:1/-1}
+ #weeklyPanel .allocation-table tbody tr td:first-child{order:-6;background:var(--sky-bg)!important}
+ #weeklyPanel .allocation-table td:nth-child(17){order:-5}
+ #weeklyPanel .allocation-table td:nth-child(6){order:-4}
+ #weeklyPanel .allocation-table td:nth-child(7),#weeklyPanel .allocation-table td:nth-child(8){order:-3}
+ #weeklyPanel .allocation-table td:is(:nth-child(13),:nth-child(15),:nth-child(19)){order:-2}
+ #weeklyPanel .allocation-table td input,#weeklyPanel .week-tools :is(input,select){width:100%!important;min-width:0!important;height:44px;font-size:16px!important}
+ #worksheetPanel .allocation-table :is(th,td):first-child{position:static!important}
+ #workspace .allocation-workspace{padding:12px!important}
+ #workspace :is(.simulator-layout,.management-filters,.allocation-filters){grid-template-columns:minmax(0,1fr)!important}
+ #workspace .allocation-table-scroll{max-width:100%}
+}
+@media(max-width:500px){
+ #weeklyPanel #weekCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #weeklyPanel .allocation-card{padding:10px!important}
+ #workspace .allocation-actions{gap:6px}
+ #workspace :is(.management-filters,.allocation-filters,.allocation-heading)>*{min-width:0!important}
+}
+@media(max-width:1023px){
+ body #workspace{transition:none!important;padding-left:0!important}
+ #workspace .workspace-hero-meta{justify-content:flex-start}
+ #workspace .workspace-hero-meta .workspace-chip{max-width:100%}
+}
+@media(max-width:550px){
+ #workspace .workspace-hero{padding:12px!important;gap:8px}
+ #workspace .workspace-subtitle{font-size:13px!important}
+ #workspace .workspace-hero-meta{gap:6px!important}
+ #workspace .workspace-chip{font-size:12px!important}
+ #weeklyPanel .allocation-heading label{flex:1 1 100%}
+ #weeklyPanel .allocation-heading select{font-size:13px}
+ #weeklyPanel .allocation-table tbody tr td strong{font-size:16px}
+}
+#workspaceDataChip[hidden]{display:none!important}
+html[data-theme=light] #workspace #agingResetFilters{background:#edf4ff!important;border-color:#9ebde5!important;color:#17477a!important}
+html[data-theme=light] #workspace #filterStatus{background:#e5f6f7!important;color:#075f64!important}
+#workspace #filterStatus{font-size:12px!important}
+#workspace #agingResetFilters{font-size:14px!important;min-height:40px}
+@media(max-width:480px){
+ #tableView .view-bar{flex-wrap:wrap}
+ #tableView .view-bar strong{flex:1 1 100%}
+ #tableView .view-bar button{flex:1;padding:8px;white-space:normal}
+}

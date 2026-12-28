@@ -43,8 +43,8 @@ for k in paths:
  assert c.get('/api/bootstrap').status_code==401
  c=login(k)
  assert c.get(paths[k]).status_code==200
- assert c.post('/api/allocation/save',json={}).status_code==(200 if k=='allocation' else 403)
- assert c.post('/api/management/allocations',json={}).status_code==(200 if k=='management' else 403)
+ assert c.post('/api/allocation/save',json={}).status_code==(403)
+ assert c.post('/api/management/allocations',json={}).status_code==(403)
  assert post(a,'/accounts',username=k,revision='2',role='guest',modules=k).status_code==303
  assert post(c,'/login',username=k,password=pw).status_code==401
  print(k,'passed')

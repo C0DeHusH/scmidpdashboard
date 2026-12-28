@@ -66,3 +66,41 @@ with tempfile.TemporaryDirectory() as root:
     assert client.get("/").location == "/login"
     assert client.get("/api/allocation").status_code == 401
     print("Public access, administrator, warehouse, delivery updates and restrictions passed.")
+    # All requests below use the same temporary sample plan.
+    os.environ["SCM_PUBLIC_GUEST"] = "1"
+    assert post("/login", username="admin", password=password).status_code == 303
+    short = secrets.token_hex(2)
+    args = dict(username="dispatch", role="staff", modules=["allocation","management"], enabled="on",action="create")
+    assert post("/accounts", **args, password=short[:3]).status_code == 400
+    assert post("/accounts", **args, password=short).status_code == 303
+    assert post("/login", username="dispatch", password=short).status_code == 303
+    assert client.get("/api/management").status_code == 200
+    delete = "/api/allocation/remove"
+    for path in (delete,"/api/allocation/save","/api/allocation/close","/api/allocation/import",
+                 "/api/allocation/initial","/api/management/allocations","/admin/management/allocations"):
+        assert client.post(path,json={}).status_code == 403
+    def deliver(**extra):
+        return client.post(endpoint,json=dict(revision=payload()["revision"],changes=[{**change,**extra}]))
+    assert deliver(quantity=45).status_code == 403
+    assert deliver(branch_comment="overwrite").status_code == 403
+    assert deliver(delivered=4,delivery_note="Sample correction").status_code == 200
+    assert payload()["rows"][0]["updates"][-1]["role"] == "staff"
+    assert post("/login",username="admin",password=password).status_code == 303
+    current = payload()
+    assert client.post("/api/allocation/close",json=dict(revision=current["revision"],confirm_week=current["week_start"])).status_code == 200
+    current = payload()
+    week = current["history"][0]["week_start"]
+    def remove(**args):
+        return client.post(delete,json=args)
+    target = dict(action="archive",week=week,confirmation="DELETE "+week)
+    assert remove(**target,revision="old").status_code == 409
+    assert remove(**target,revision=current["revision"]).status_code == 200
+    assert payload()["history"] == [] and payload()["rows"] == current["rows"]
+    current = payload()
+    assert client.post("/api/allocation/close",json=dict(revision=current["revision"],confirm_week=current["week_start"])).status_code == 200
+    assert remove(action="all",confirmation="bad",revision=payload()["revision"]).status_code == 400
+    assert len(payload()["history"]) == 1
+    assert remove(action="all",confirmation="CLEAR ALL",revision=payload()["revision"]).status_code == 200
+    assert not payload()["rows"] and not payload()["history"]
+    assert client.get("/accounts").status_code == 200
+    print("Password boundary, Staff, archive delete and allocation reset passed.")

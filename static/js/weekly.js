@@ -23,12 +23,20 @@
  }
  function cards(rows){
   const total=k=>rows.reduce((n,r)=>n+r[k],0),qty=total('quantity'),done=total('delivered'),carry=total('carried');
+  const meter=el('deliveryMeter');
+  meter.hidden=!qty;
+  meter.firstElementChild.style.width=(qty?100*done/qty:0)+'%';
+  meter.setAttribute('aria-label',format(done)+' delivered, '+format(qty-done)+' remaining');
   el('weekCards').innerHTML=[['Carried in',format(carry)],['New units',format(qty-carry)],['Allocated',format(qty)],['Delivered',format(done)],['Pending',format(qty-done)],['Fulfillment',qty?(100*done/qty).toFixed(1)+'%':'—']].map(([k,v])=>'<div class="allocation-card"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
  }
  function render(){
   if(!view)return;
   const editable=!window.scmGuest&&!archive,planner=editable&&!window.scmWarehouse,rows=filtered();
   cards(rows);
+  if(el('removeAll')){
+    el('removeAll').hidden=archive||(!active.rows.length&&!active.history.length);
+    el('removeArchive').hidden=!archive;
+  }
   const groups=new Map();
   rows.forEach(r=>{
     const name=r.source||'Unassigned';
@@ -39,7 +47,7 @@
    `<div class="source-progress"><div><b>${esc(name)}</b><span>${format(done)} of ${format(qty)} delivered</span></div><progress max="${qty}" value="${done}" aria-label="${esc(name)} delivery progress"></progress></div>`).join('');
 
   el('weekTitle').textContent=(archive?'Allocation History · ':'Current Allocations · ')+range(view.week_start);
-  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':window.scmWarehouse?'Warehouse · Enter cumulative delivered quantity, STS No. and delivery date. Save to update status.':'Edit allocations or enter cumulative deliveries with an STS No. and delivery date. Save all changes before closing the week.';
+  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':window.scmWarehouse?(window.scmRole==='staff'?'Staff':'Warehouse')+' · Enter cumulative delivered quantity, STS No. and delivery date. Save to update status.':'Edit allocations or enter cumulative deliveries with an STS No. and delivery date. Save all changes before closing the week.';
   el('weekInitial').hidden=!planner||active.rows.length>0||active.history.length>0;
   el('weekDelivery').hidden=!editable;el('weekClose').hidden=!planner;el('weekPlan').hidden=!planner;
   el('allocationPlanner').hidden=!planner;
@@ -58,6 +66,8 @@
    <td>${delta===null?'—':delta<0?'Check dates':delta}</td><td><span class="week-status ${r.status}">${r.status}</span></td>
    <td>${field('branch_comment','Branch comment')}</td><td>${field('delivery_note','Delivery note')}${history?'<details><summary>Update history</summary>'+history+'</details>':''}</td></tr>`
   }).join('')||'<tr><td colspan="19">No saved lines match this view.</td></tr>';
+  const labels=Array.from(el('weekBody').closest('table').tHead.rows[0].cells,c=>c.textContent);
+  for(const tr of el('weekBody').rows)Array.from(tr.cells).forEach((cell,i)=>cell.dataset.label=labels[i]);
   info(archive?rows.length+' archived lines in view':changes.size?changes.size+' unsaved delivery updates. Totals show the last saved quantities.':draft?'Unsaved plan changes. Save below before closing the week.':rows.length+' saved lines in view');
  }
  function show(data,isArchive){
@@ -70,8 +80,8 @@
  function accept(data){
   if(data.source_locations)locations=data.source_locations;
   active=data;changes.clear();draft=false;
-  el('weekSelect').replaceChildren(new Option('Current Allocations · '+range(data.week_start),''));
-  for(const h of data.history)el('weekSelect').add(new Option('Allocation History · '+range(h.week_start),h.week_start));
+  el('weekSelect').replaceChildren(new Option('Current · '+range(data.week_start),''));
+  for(const h of data.history)el('weekSelect').add(new Option('Archive · '+range(h.week_start),h.week_start));
   show(data,false);
  }
  async function api(url,payload){
@@ -157,6 +167,35 @@
  });
  for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).addEventListener(id==='weekSearch'?'input':'change',render);
  el('weekReset').onclick=()=>{for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).value='';render()};
+ if(el('allocationConfirm')){
+  const dialog=el('allocationConfirm'),input=el('removalInput'),submit=el('confirmRemoval');
+  let pending;
+  function ask(all){
+   if(!active||busy||draft||changes.size)return info('Save or discard unsaved changes before deleting.',true);
+   if(!all&&!archive)return;
+   const code=all?'CLEAR ALL':'DELETE '+view.week_start;
+   pending={action:all?'all':'archive',revision:active.revision,week:all?'':view.week_start};
+   el('removalTitle').textContent=all?'Clear all allocations?':'Delete '+range(view.week_start)+'?';
+   el('removalScope').textContent=all?'This permanently removes all '+active.rows.length+' current lines and '+active.history.length+' archived weeks, including delivery logs. Inventory and Aging remain unchanged.':'This permanently deletes the entire archived week and its delivery log, including filtered rows. Current allocations and carryovers remain unchanged.';
+   el('removalCode').textContent=code;
+   input.value='';submit.disabled=true;
+   input.oninput=()=>submit.disabled=input.value!==code;
+   dialog.showModal();input.focus();
+  }
+  el('removeArchive').onclick=()=>ask(false);
+  el('removeAll').onclick=()=>ask(true);
+  el('cancelRemoval').onclick=()=>dialog.close();
+  el('removalForm').onsubmit=e=>{
+   e.preventDefault();if(submit.disabled)return;
+   const request={...pending,confirmation:input.value};
+   dialog.close();
+   run(async()=>{
+    const data=await api('/remove',request);
+    window.AllocationWorkspace.apply(data);
+    info(request.action==='all'?'All allocations and archives cleared.':'Archived week deleted.');
+   });
+  };
+ }
  window.addEventListener('beforeunload',e=>{if(changes.size){e.preventDefault();e.returnValue=''}});
  window.Weekly={accept,hasChanges:()=>changes.size>0,dirty(){draft=true;el('weekClose').disabled=true;info('Save the allocation draft before archiving.');},info};
 })();

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/v2476-partial-filter.css') }}?v=2476">
 <link rel="stylesheet" href="/static/css/weekly.css?v=2564">
 <link rel="stylesheet" href="/static/css/staff.css?v=2564">
+<link rel="stylesheet" href="/static/css/responsive.css?v=2590">
 </head>
 <body class="aging-module sidebar-expanded min-h-screen font-sans antialiased">
 <div id="sidebarBackdrop"></div>
@@ -118,8 +119,8 @@
         <p class="workspace-subtitle">{% block page_subtitle %}Unit-level aging exposure, capital risk, and branch/model priorities inside the same SCM decision workspace.{% endblock %}</p>
       </div>
       <div id="workspaceHeroMeta" class="workspace-hero-meta">
+    {% if config.LOCAL_TEST %}<span class="workspace-chip">Local test · Sample data</span>{% endif %}
     {% if g.public %}<a class="workspace-chip" href="/login">Guest · Sign in</a>{% elif g.warehouse %}<span class="workspace-chip">Warehouse · {{g.username}}</span>{% endif %}
-        <span class="workspace-chip"><span class="workspace-chip-dot"></span>Local Control Tower</span>
         {% block hero_meta %}<span class="workspace-chip">Module · <strong>Aging</strong></span>{% endblock %}
       </div>
     </section>

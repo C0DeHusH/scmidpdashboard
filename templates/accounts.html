@@ -17,6 +17,7 @@ button{color:white;background:#1658bd;cursor:pointer;font-weight:650;border:none
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px}
 input[type=checkbox]{accent-color:#155bbd;vertical-align:middle;width:17px;height:17px}
 span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4px 9px}.bad{color:#a51b30}.ok{color:#066446}
+@media(max-width:550px){main,main.login{margin:12px auto;padding:12px}article,.edit{padding:15px}fieldset,.grid>*{min-width:0}input,select{font-size:16px!important}summary{padding:12px;gap:8px}.grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main class="{{'login' if login}}">
 <header><strong>SCM IDP CONTROL TOWER</strong>{% if not login %}<a href="/">Back to workspace</a>{% endif %}</header>
 {% if error %}<p role="alert" class="bad">{{ error }}</p>{% endif %}
@@ -28,11 +29,11 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 {% elif login %}
 <article><h1>Sign in</h1><p>Sign in with your assigned account.</p>
 <form method="post"><label>Username<input name="username" autocomplete="username" required autofocus maxlength="40"></label>
-<label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+<label>Password<input name="password" type="password" minlength="4" autocomplete="current-password" required maxlength="128"></label>
 <button>Sign in</button></form>{% if public_enabled %}<p><a href="/">Continue as guest</a></p>{% endif %}</article>
 {% else %}
 <h1>Accounts</h1>
-<p>Administrators manage accounts, imports and resets. Staff can save changes in assigned modules. Named guests can view and download assigned reports. Warehouse can update deliveries and view Aging.</p>
+<p>Administrators manage accounts, imports and resets. Staff can view assigned modules and update deliveries only when Allocation is selected. Named guests can view and download assigned reports. Warehouse can update deliveries and view Aging.</p>
 {% if request.args.saved %}<p class="ok" role="status">Saved settings for {{request.args.saved}}.</p>{% endif %}
 {% for u in [none] + users %}
 <details {{'open' if not u and not request.args.saved}}>
@@ -45,7 +46,7 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 {% if u %}<input type="hidden" name="revision" value="{{u.revision}}">{% endif %}
 <div class="grid">
 <label>Username<input name="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,39}" value="{{u.username if u}}" {{'readonly' if u}}></label>
-<label>{{'Reset password (optional)' if u else 'Password'}}<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="At least 12 characters" {{'required' if not u}}></label>
+<label>{{'Reset password (optional)' if u else 'Password'}}<input type="password" name="password" autocomplete="new-password" minlength="4" maxlength="128" placeholder="at least 4 characters" {{'required' if not u}}></label>
 <label>Role<select name="role">{% for role in ['guest','warehouse','staff','admin'] %}<option value="{{role}}" {{'selected' if u and role==u.role}}>{{role|title}}</option>{% endfor %}</select></label>
 </div>
 <label><input type="checkbox" name="enabled" {{'checked' if not u or u.enabled}}> Active account</label>

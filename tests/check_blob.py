@@ -90,7 +90,7 @@ if __name__ == "__main__":
         client = instance()
         result = client.get("/login", base_url="https://localhost", headers={"x-vercel-oidc-token":"example"})
         assert result.status_code == 503
-        assert b"SCM_ADMIN_PASSWORD (12" in result.data
+        assert b"SCM_ADMIN_PASSWORD (4" in result.data
     def forbidden(req, timeout):
         raise HTTPError(req.full_url, 403, "", {}, None)
     with patch.dict(os.environ, {"BLOB_STORE_ID": "test"}, clear=True), \

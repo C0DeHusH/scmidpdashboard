@@ -24,10 +24,6 @@ READ = {
     "allocation": "api_allocation distribution_download api_allocation_template api_allocation_export",
     "aging": "aging.dashboard aging.dashboard_partial aging.unit_trace_partial aging.units aging.export_csv aging.export_xlsx aging.download_template"
 }
-WRITE = {
-    "management": "admin_management_allocations",
-    "allocation": "api_allocation_save weekly_delivery weekly_close initial_distribution api_allocation_import"
-}
 LIMITED_MODULES = ("allocation", "aging")
 VIEW_ENDPOINTS = {"index", "api_allocation", "aging.dashboard", "aging.dashboard_partial",
                   "aging.unit_trace_partial", "aging.units"}
@@ -60,8 +56,8 @@ def install(app, root, vercel, cloud=None):
                 expires BIGINT NOT NULL, revision INTEGER NOT NULL)""")
             if not sql("SELECT 1 FROM scm_accounts LIMIT 1").fetchone():
                 password = os.getenv("SCM_ADMIN_PASSWORD", "")
-                if not 12 <= len(password) <= 128:
-                    raise StorageError("Initial admin password is missing or invalid. Add SCM_ADMIN_PASSWORD (12–128 characters) to the Vercel project environment, then redeploy.")
+                if not 4 <= len(password) <= 128:
+                    raise StorageError("Initial admin password is missing or invalid. Add SCM_ADMIN_PASSWORD (4–128 characters) to the Vercel project environment, then redeploy.")
                 sql("""INSERT INTO scm_accounts(username,password_hash,role,modules,enabled)
                      VALUES ('admin',?,'admin','',1) ON CONFLICT(username) DO NOTHING""",
                     hash_password(password))
@@ -113,6 +109,7 @@ def install(app, root, vercel, cloud=None):
         g.admin = g.role == "admin"
         g.guest = g.role == "guest"
         g.warehouse = g.role == "warehouse"
+        g.delivery_only = g.role in ("staff","warehouse")
         g.limited = g.public or g.warehouse
         if g.limited:
             g.modules = list(LIMITED_MODULES)
@@ -132,7 +129,7 @@ def install(app, root, vercel, cloud=None):
         if g.admin or ep in ("index", "logout"):
             return
         for key in g.modules:
-            if ep in READ[key].split() or (not g.guest and ep in WRITE.get(key, "").split()):
+            if ep in READ[key].split() or (g.delivery_only and key == "allocation" and ep == "weekly_delivery"):
                 return
         if ep == "accounts" or request.path.startswith("/aging/"):
             return 'Access denied. <a href="/">Return to workspace</a>', 403
@@ -191,8 +188,8 @@ def install(app, root, vercel, cloud=None):
                 return page("Use 3–40 letters, digits, dots, underscores or hyphens.", 400)
             if role not in ("admin","staff","guest","warehouse") or (role != "admin" and not selected):
                 return page("Choose a role and at least one module.", 400)
-            if (create or password) and not 12 <= len(password) <= 128:
-                return page("Passwords must contain 12–128 characters.", 400)
+            if (create or password) and not 4 <= len(password) <= 128:
+                return page("Passwords must contain 4–128 characters.", 400)
             if not create and (name == g.username or name == "admin") and (role != "admin" or not enabled):
                 return page("Your own account and the original administrator must stay active administrators.", 400)
             hashed = hash_password(password) if password else None

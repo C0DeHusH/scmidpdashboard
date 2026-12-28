@@ -2,6 +2,7 @@
  <div class="allocation-heading"><div><h2 id="weekTitle">Weekly allocation</h2><p id="weekHelp"></p></div>
  <label class="allocation-week">Allocation period<select id="weekSelect"><option value="">Current Allocations</option></select></label></div>
  <div class="allocation-cards" id="weekCards"></div>
+ <div id="deliveryMeter" role="img"><div></div></div>
  <div id="sourceSummary" aria-label="Allocated units by warehouse"></div>
  <div class="week-tools">
   <label>Area<select id="weekArea"></select></label>
@@ -24,4 +25,19 @@
  <div class="allocation-table-scroll"><table class="allocation-table">
  <thead><tr><th>Model</th><th>Class</th><th>Inv. Qty Total</th><th>DoI (Branch)</th><th>Stock Status (Branch)</th><th>Qty Transfer</th><th>Actual Transfer</th><th>Remaining Transfer</th><th>From (Source Location)</th><th>To (Destination Location)</th><th>Area</th><th>Remarks</th><th>STS No.</th><th>Allocation Date</th><th>Delivery Date</th><th>Lead Time (days)</th><th>Status</th><th>Branch Comment</th><th>Delivery Note / Log</th></tr></thead>
  <tbody id="weekBody"></tbody></table></div>
+ {% if g.admin %}
+ <div class="allocation-removal">
+   <button type="button" id="removeArchive" hidden>Delete selected archive</button>
+   <button type="button" id="removeAll" hidden>Clear all allocations</button>
+ </div>
+ <dialog id="allocationConfirm" aria-labelledby="removalTitle">
+  <form id="removalForm">
+   <h3 id="removalTitle"></h3><p id="removalScope"></p>
+   <label>Type <b id="removalCode"></b> to confirm
+    <input id="removalInput" autocomplete="off" required>
+   </label>
+   <div><button type="button" id="cancelRemoval">Cancel</button><button id="confirmRemoval" disabled>Delete permanently</button></div>
+  </form>
+ </dialog>
+ {% endif %}
 </section>

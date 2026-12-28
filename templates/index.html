@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="/static/css/table-view.css?v=2511">
 <link rel="stylesheet" href="/static/css/distribution.css?v=2520">
 <link rel="stylesheet" href="/static/css/staff.css?v=2564">
+<link rel="stylesheet" href="/static/css/responsive.css?v=2590">
 </head>
 <body class="sidebar-expanded min-h-screen antialiased">
 <div id="sidebarBackdrop"></div>
@@ -122,8 +123,8 @@
     <p id="workspaceHeroSubtitle" class="workspace-subtitle">Network inventory health, stock-out exposure, replenishment priorities, and distribution execution in one decision workspace.</p>
   </div>
   <div class="workspace-hero-meta">
+    {% if config.LOCAL_TEST %}<span class="workspace-chip">Local test · Sample data</span>{% endif %}
     {% if g.public %}<a class="workspace-chip" href="/login">Guest · Sign in</a>{% elif g.warehouse %}<span class="workspace-chip">Warehouse · {{g.username}}</span>{% endif %}
-    <span class="workspace-chip"><span class="workspace-chip-dot"></span>Local Control Tower</span>
 {% if 'dashboard' in g.modules %}
     <span id="workspaceDataChip" class="workspace-chip status-empty"><span class="workspace-chip-dot"></span><strong>Checking Data</strong></span>
 {% endif %}
@@ -232,7 +233,7 @@
 <section class="glass rounded-2xl border p-4 sm:p-5">
   <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
     <div><div class="text-[10px] font-black tracking-[.18em] text-blue-400">MANAGEMENT ORDER INTELLIGENCE</div><h2 class="mt-1 text-xl font-black">Class A / B / C Model Order Planning</h2><p id="managementSourceTitle" class="mt-1 text-xs text-slate-500">Loading Management source…</p></div>
-    <div class="flex flex-wrap gap-2">{% if not g.guest %}<button id="saveManagementBtn" type="button" class="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-black text-white hover:bg-blue-500">Save Order Plan</button>{% endif %}<button id="downloadManagementBtn" type="button" class="rounded-xl border border-blue-400/50 px-4 py-2.5 text-xs font-black text-blue-400 hover:bg-blue-500 hover:text-white">Download Excel</button><button id="managementResetBtn" type="button" class="rounded-xl border border-slate-700 px-4 py-2.5 text-xs font-black text-slate-300">Reset Filters</button></div>
+    <div class="flex flex-wrap gap-2">{% if g.admin %}<button id="saveManagementBtn" type="button" class="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-black text-white hover:bg-blue-500">Save Order Plan</button>{% endif %}<button id="downloadManagementBtn" type="button" class="rounded-xl border border-blue-400/50 px-4 py-2.5 text-xs font-black text-blue-400 hover:bg-blue-500 hover:text-white">Download Excel</button><button id="managementResetBtn" type="button" class="rounded-xl border border-slate-700 px-4 py-2.5 text-xs font-black text-slate-300">Reset Filters</button></div>
   </div>
   <div class="management-filters mt-4">
     <label class="management-filter-field text-[10px] font-black uppercase tracking-wider text-slate-500">Brand<select id="managementBrandFilter" class="mt-1 w-full rounded-xl border px-3 py-2.5 text-xs"></select></label>
@@ -311,14 +312,14 @@
 
 {% if 'allocation' in g.modules %}
 <script src="/static/js/table-view.js?v=2564"></script>
-<script src="/static/js/weekly.js?v=2580"></script>
+<script src="/static/js/weekly.js?v=2590"></script>
 
 <script src="/static/js/allocation.js?v=2564"></script>
 {% endif %}
 
 
 
-<script src="/static/js/dashboard-app.js?v=2570"></script>
+<script src="/static/js/dashboard-app.js?v=2590"></script>
 
 <script src="/static/js/sidebar-data-ops.js?v=2471"></script>
 <script src="/static/js/unified-import.js?v=2498"></script>

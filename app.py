@@ -32,7 +32,7 @@ from dashboard.cloud_state import VercelBlobState
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
-APP_VERSION = "2.58.0"
+APP_VERSION = "2.59.0"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -794,20 +794,61 @@ def api_allocation():
             if snapshot['week_start']==archived:
                 return jsonify(snapshot)
         return jsonify(error='Archive unavailable.'),404
-    return jsonify(**_weekly_response(plan,refs),source_locations=branch_allocation.source_locations(),catalog=list(refs.values()) if not g.limited and not request.args.get('progress') else [])
+    return jsonify(**_weekly_response(plan,refs),source_locations=branch_allocation.source_locations(),catalog=list(refs.values()) if g.admin and not request.args.get('progress') else [])
+
+
+@app.post('/api/allocation/remove')
+def remove_allocations():
+    if not g.admin:
+        return jsonify(error="Administrator access required."), 403
+    payload = _json_payload()
+    action = payload.get("action")
+    week = payload.get("week")
+    if action not in ("all", "archive"):
+        return jsonify(error="Choose an archive or all allocations."), 400
+    if action == "archive" and (not isinstance(week, str) or not week):
+        return jsonify(error="Select a week."), 400
+    required = "CLEAR ALL" if action == "all" else "DELETE " + week
+    if payload.get("confirmation") != required:
+        return jsonify(error="Confirmation did not match."), 400
+    with _allocation_lock:
+        plan = branch_allocation.load_plan(ALLOCATION_PLAN)
+        if payload.get("revision") != branch_allocation.revision(plan):
+            return jsonify(error="Allocations changed. Refresh before deleting."), 409
+        if action == "all":
+            updated = dict(rows=[], history=[], week_start="")
+        else:
+            history = plan.get("history", [])
+            remaining = [h for h in history if h["week_start"] != week]
+            if len(remaining) != len(history) - 1:
+                return jsonify(error="Select one existing archive."), 409
+            updated = {**plan, "history": remaining}
+        updated["saved_at"] = _now_local().isoformat()
+        result = _weekly_response(updated, branch_allocation.catalog(store.raw_records))
+        if cloud_state.enabled:
+            try:
+                remote = cloud_state.get_json("state/" + ALLOCATION_PLAN.name)
+                if remote != plan:
+                    return jsonify(error="Stored allocations differ. Reload the latest plan before deleting."), 409
+                cloud_state.persist_named_file(STATE_ROOT, ALLOCATION_PLAN,
+                    payload=json.dumps(updated, ensure_ascii=False).encode())
+            except Exception:
+                return jsonify(error="Could not confirm the cloud save. Check stored allocations before retrying."), 503
+        branch_allocation.save_plan(ALLOCATION_PLAN, updated)
+    return jsonify(ok=True, **result)
 
 
 def _weekly_write(action):
     error=_persistent_storage_error()
     if error: return error
     payload=_json_payload()
-    if g.warehouse:
+    if g.delivery_only:
         if action != 'delivery' or set(payload) - {'revision','changes'}:
             return jsonify(error='Only delivery changes are allowed.'),403
         changes = payload.get('changes')
         if not isinstance(changes, list) or any(not isinstance(c,dict) or
                 set(c) - {'key','delivered','sts','delivery_date','delivery_note'} for c in changes):
-            return jsonify(error='Warehouse cannot change plan fields or branch comments.'),403
+            return jsonify(error='Delivery updates cannot change plan fields or branch comments.'),403
     try:
         with _allocation_lock:
             plan=branch_allocation.load_plan(ALLOCATION_PLAN)
