@@ -3,7 +3,6 @@
   const el = id => document.getElementById(id);
   const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = v => v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-PH', {maximumFractionDigits: 3});
-  const admin=document.body.dataset.role==="admin";
   let saved=new Map();
   let locked=false;
   let locations=[];
@@ -19,8 +18,9 @@
   function message(text, error=false) { const node=el('allocationMessage'); node.textContent=text; node.dataset.error=String(error); }
   function setBusy(next) {
     busy=next;
+    el('weeklyPanel').inert=next;
     controls.forEach(id=>{el(id).disabled=next || (!loaded && id!=='allocationReload')});
-    el('allocationWeek').disabled=locked||next||!admin;
+    el('allocationWeek').disabled=locked||next;
     document.querySelectorAll('#allocationRows input, #allocationRows select').forEach(input=>input.disabled=next);
     document.querySelector('.allocation-import-label').setAttribute('aria-disabled', String(next || !loaded));
     el('allocationTab').setAttribute('aria-busy',String(next));
@@ -117,13 +117,13 @@
   function apply(data){
     saved=new Map(data.rows.map(r=>[r.key,r]));
     revision=data.revision;editRevision=data.edit_revision;locked=data.locked;dirty=false;loaded=true;
-    el('allocationWeek').value=data.week_start;el('allocationWeek').disabled=locked||!admin;
+    el('allocationWeek').value=data.week_start;el('allocationWeek').disabled=locked;
     window.Weekly.accept(data);
-    if(admin){setDraft(data.rows);render();message('Current Allocations · '+data.week_start);}
+    setDraft(data.rows);render();message('Current Allocations · '+data.week_start);
   }
   async function load(force=false) {
     if(busy || (loaded && !force))return false;
-    if(force && dirty && !confirm('Discard unsaved allocation changes and reload the saved plan?'))return false;
+    if(force && (dirty||window.Weekly.hasChanges()) && !confirm('Discard unsaved allocation and delivery changes and reload the saved plan?'))return false;
     setBusy(true);message('Loading allocation data…');
     try {
       const data=await json('/api/allocation');
@@ -132,7 +132,7 @@
       message(data.rows.length?'Saved plan loaded.':'No saved allocation yet. Enter quantities or import a file.');
       return true;
     } catch(err){window.Weekly.info(err.message,true);message(err.message,true);return false;}
-    finally {setBusy(false);if(loaded&&admin)render();}
+    finally {setBusy(false);if(loaded)render();}
   }
   el('allocationRows').addEventListener('input',e=>{
     const input=e.target.closest('[data-field]');
@@ -178,7 +178,7 @@
       const unmatched=data.rows.filter(r=>!r.matched).length;
       const add=el('allocationImportMode').value==='add';
       if(data.distribution&&!add&&[...edits.values()].some(r=>r.carried||r.delivered||r.updates?.length))throw Error('Use Add new units for new distribution lines. Keep carried and delivered lines in place.');
-      const prompt=data.distribution?(add?'Append these distribution lines as new allocations? Actual transfers must be entered by Warehouse.':'Replace the draft with these distribution lines? Only planned quantities will be loaded.'):add?'Add these quantities to the draft, including any existing or carried quantities for the same model and branch?':'Replace the entire draft with imported totals? Include all carried and delivered lines in the file.';
+      const prompt=data.distribution?(add?'Append these distribution lines as new allocations? Enter actual transfers separately in Current Allocations.':'Replace the draft with these distribution lines? Only planned quantities will be loaded.'):add?'Add these quantities to the draft, including any existing or carried quantities for the same model and branch?':'Replace the entire draft with imported totals? Include all carried and delivered lines in the file.';
       if(!confirm(prompt+' '+data.rows.length+' lines, '+unmatched+' unmatched. Review and save to commit.')){message('Import cancelled.');return;}
       if(add){
         const merged=new Map(edits);
@@ -202,6 +202,7 @@
   function validInputs(){const bad=[...el('allocationRows').querySelectorAll('input')].find(i=>!i.checkValidity());if(bad){bad.reportValidity();return false;}return true;}
   el('allocationSave').onclick=async()=>{
     if(!validInputs()||busy)return;
+    if(window.Weekly.hasChanges()){message('Save delivery updates in Current Allocations before saving the allocation plan.',true);return;}
     const rows=serializedRows();
     if(!rows.length && !confirm('Save an empty allocation plan? This removes all previously saved allocation lines.'))return;
     setBusy(true);message('Saving allocation plan…');
@@ -235,11 +236,12 @@
   }
   el('allocationRows').addEventListener('click',e=>{
     const button=e.target.closest('[data-action]');
-    if(!admin||busy||!button)return;
+    if(busy||!button)return;
     editLine(button.closest('tr').dataset.key,button.dataset.action);
   });
   async function editLine(key,action='edit'){
-    if(!admin||busy||committing||editor.open)return;
+    if(busy||committing||editor.open)return;
+    if(window.Weekly.hasChanges()){const msg='Save delivery updates before editing an allocation line.';message(msg,true);window.Weekly.info(msg,true);return;}
     if(saved.has(key)){
       busy=true;
       el('allocationPlanner').inert=el('weeklyPanel').inert=true;
@@ -295,7 +297,7 @@
   el('lineCancel').onclick=()=>editor.close();
   el('lineForm').onsubmit=async e=>{
     e.preventDefault();
-    if(!target||committing||!admin)return;
+    if(!target||committing)return;
     const key=target.key;
     const next=new Map(saved);
     const localOnly=removing&&!saved.has(key);
@@ -325,6 +327,19 @@
     finally{committing=false;el('lineAccept').disabled=el('lineCancel').disabled=false}
   };
 
-  window.AllocationWorkspace={load,apply,editLine};
+  function syncDelivery(data){
+    saved=new Map(data.rows.map(r=>[r.key,r]));
+    revision=data.revision;editRevision=data.edit_revision;locked=data.locked;
+    el('allocationWeek').disabled=locked;
+    // Preserve local plan values, while updating delivery metadata and line protections.
+    for(const [key,row] of edits){
+      const latest=saved.get(key);
+      if(latest)edits.set(key,{...latest,...row,delivered:latest.delivered,updates:latest.updates,sts:latest.sts,delivery_date:latest.delivery_date,delivery_note:latest.delivery_note,branch_comment:latest.branch_comment});
+    }
+    if(dirty)window.Weekly.dirty();
+    else {setDraft(data.rows);message('Delivery updates saved.');}
+    render();
+  }
+  window.AllocationWorkspace={load,apply,editLine,syncDelivery};
   setBusy(false);
 })();

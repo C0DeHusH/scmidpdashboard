@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import sqlite3
 import os
-import shutil
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -10,8 +9,6 @@ from typing import Iterable, Sequence
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 STATE_ROOT = Path(os.environ.get("SCM_DATA_DIR", str(PROJECT_ROOT / "uploads")))
 DB_PATH = STATE_ROOT / "aging" / "aging.db"
-SEED_DB_PATH = PROJECT_ROOT / "data" / "aging" / "aging_seed.db"
-NO_DATA_MARKER = STATE_ROOT / ".scm_no_data"
 
 SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -71,10 +68,7 @@ CREATE INDEX IF NOT EXISTS idx_units_chassis ON units(chassis);
 
 def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    # First-run seed only. A global Clear Data writes NO_DATA_MARKER so the
-    # supplied seed cannot silently repopulate after an intentional reset.
-    if not DB_PATH.exists() and SEED_DB_PATH.exists() and not NO_DATA_MARKER.exists():
-        shutil.copy2(SEED_DB_PATH, DB_PATH)
+    # A fresh installation starts empty, even if an older repository contains a seed database.
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")

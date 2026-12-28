@@ -1,0 +1,34 @@
+#weeklyPanel [hidden],#allocationPlanner[hidden],#weeklyPanel.hidden{display:none!important}
+#weeklyPanel{margin-bottom:16px}
+#weeklyPanel .week-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
+#weeklyPanel .week-tools label{min-width:135px;flex:1;font-size:12px}
+#weeklyPanel .week-tools select,#weeklyPanel .week-tools input{display:block;margin-top:4px}
+#weeklyPanel .allocation-table{min-width:1030px}
+#weeklyPanel .allocation-table td{text-align:left}
+#weeklyPanel .allocation-table td:nth-child(n+3):nth-child(-n+7){text-align:center}
+#weeklyPanel .allocation-table td:last-child{overflow-wrap:anywhere;min-width:160px;max-width:320px}
+#weeklyPanel .allocation-table input[type=text]{width:200px}
+#weeklyPanel .allocation-card strong{font-size:1.35rem}
+#weeklyPanel .allocation-cards{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+#weeklyPanel .allocation-table td small{max-width:230px;overflow-wrap:anywhere}
+#weeklyPanel .week-status{display:inline-block;border-radius:8px;padding:5px 8px;font-weight:700;background:#e2e8f0;color:#334155}
+#weeklyPanel .week-status.Pending{background:#ffedd5;color:#9a3412}
+#weeklyPanel .week-status.Partial{background:#dbeafe;color:#1e40af}
+#weeklyPanel .week-status.Delivered{background:#dcfce7;color:#166534}
+#weeklyPanel details{font-size:11px;margin-top:6px}
+#weeklyPanel summary{cursor:pointer}
+#weeklyPanel .allocation-table{min-width:2320px}
+#weeklyPanel .allocation-table th{background:#00003e!important;color:white!important;white-space:normal;min-width:86px;text-align:center;height:52px;line-height:1.3}
+#weeklyPanel .allocation-table td{min-width:88px;overflow-wrap:anywhere}
+#weeklyPanel .allocation-table :is(th,td):first-child{position:sticky;left:0;min-width:176px;z-index:1;background:var(--surface,#fff)}
+#weeklyPanel .allocation-table th:first-child{z-index:3}
+#weeklyPanel .allocation-table td:nth-child(6){background:#3b82f61a;font-weight:800}
+#weeklyPanel .allocation-table td:nth-child(7){background:#16a34a19;color:inherit;font-weight:800}
+#weeklyPanel .allocation-table td:nth-child(8){text-align:center;background:#f59e0b20;font-weight:800}
+#weeklyPanel .allocation-table td:is(:nth-child(9),:nth-child(10),:nth-child(12),:nth-child(13),:nth-child(18)){min-width:155px}
+#weeklyPanel .allocation-table td:is(:nth-child(14),:nth-child(15)){min-width:126px;white-space:nowrap}
+#weeklyPanel .allocation-table td input[type=text]{width:150px}
+#weeklyPanel .allocation-table-scroll{max-height:56vh}
+#weeklyPanel .allocation-table td input[type=date],#allocationPlanner input[type=date]{min-width:146px}
+#weeklyPanel #weekFile{display:none!important}
+#allocationPlanner tr[data-allocated=true] td:nth-child(11){background:#3b82f61a}

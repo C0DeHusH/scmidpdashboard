@@ -1,7 +1,7 @@
 {% extends 'aging/base.html' %}
 {% block title %}Motorcycle Aging · SCM IDP Control Tower{% endblock %}
 {% block page_title %}Motorcycle Aging{% endblock %}
-{% block page_subtitle %}Unit-level aging exposure, capital risk, and branch/model priorities without leaving the main SCM navigation shell.{% endblock %}
+{% block page_subtitle %}Choose a reporting date and age basis. Select an age range or branch to inspect individual motorcycles.{% endblock %}
 {% block hero_meta %}<span class="workspace-chip">As of · <strong>{{ as_of }}</strong></span><span class="workspace-chip">Basis · <strong>{{ 'Branch' if basis=='branch' else 'Company' }}</strong></span>{% endblock %}
 {% block content %}
 <div id="agingSummaryRegion" class="partial-refresh-region" aria-live="polite">

@@ -6,10 +6,9 @@ import os
 from datetime import date, datetime
 from pathlib import Path
 
-from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, Response, jsonify, redirect, render_template, request, send_file, url_for
 
-from dashboard.auth import is_admin
-from .analytics import filtered_dataset, summarize, normalize_filters
+from .analytics import parse_date, filtered_dataset, summarize, normalize_filters
 from .db import connect, init_db
 from .exporter import build_aging_report_xlsx, build_aging_source_format_xlsx
 
@@ -17,11 +16,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 STATE_ROOT = Path(os.environ.get("SCM_DATA_DIR", str(PROJECT_ROOT / "uploads")))
 aging_bp = Blueprint("aging", __name__, url_prefix="/aging")
 init_db()
-
-
-def _is_admin() -> bool:
-    return is_admin()
-
 
 
 def _fmt_qty(v):
@@ -222,15 +216,25 @@ def _dashboard_context() -> dict:
     view = _resolve_view_state()
     summary = summarize(view["base_rows"])
     unit = _unit_view_context(view)
+    bands=[dict(key=k,label=label,qty=0,value=0) for k,label in
+           [('healthy','0–90'),('action','91–180'),('high','181–365'),('critical','366+')]]
+    date_key='created_on' if view['basis']=='branch' else 'incoming_date'
+    uncertain=0
+    for row in view['base_rows']:
+        days=row['age_days']
+        band=bands[int(days>90)+int(days>180)+int(days>365)]
+        band['qty']+=row['qty'] or 0
+        band['value']+=row['inventory_value']
+        dt=parse_date(row.get(date_key))
+        if not dt or dt>view['as_of_date']:uncertain+=row['qty'] or 0
     with connect() as conn:
         latest_import = conn.execute("SELECT * FROM imports ORDER BY id DESC LIMIT 1").fetchone()
     return {
         **view,
         **unit,
-        "summary": summary,
+        "summary": summary, "bands":bands, "uncertain":uncertain,
         "latest_import": latest_import,
         "aging_chart_data": _aging_chart_data(summary),
-        "role": "admin" if _is_admin() else "guest",
     }
 
 
@@ -271,7 +275,6 @@ def unit_trace_partial():
     ctx = {
         **view,
         **unit,
-        "role": "admin" if _is_admin() else "guest",
     }
     return jsonify({
         "html": render_template("aging/_unit_trace.html", **ctx),
@@ -288,7 +291,6 @@ def units():
 @aging_bp.route("/import", methods=["GET", "POST"])
 def import_data():
     """Legacy URL retained only to open the unified system import dialog."""
-    flash("Motorcycle Aging now refreshes from the same consolidated workbook as the SCM dashboard.", "success")
     return redirect("/?open_import=1")
 
 
@@ -342,7 +344,8 @@ def export_xlsx():
         latest_import = conn.execute("SELECT * FROM imports ORDER BY id DESC LIMIT 1").fetchone()
     source_filename = latest_import["filename"] if latest_import else ""
     detail_view = request.args.get("detail", "").strip() == "1"
-    if detail_view:
+    overview=request.args.get('overview')=='1'
+    if detail_view or overview:
         payload = build_aging_report_xlsx(
             summary=summary,
             unit_rows=unit_rows,
@@ -353,9 +356,9 @@ def export_xlsx():
             source_filename=source_filename,
             filter_warnings=filter_warnings,
             base_row_count=len(rows),
-            active_sheet="Unit Detail",
+            active_sheet="Executive Summary" if overview else "Unit Detail",
         )
-        filename = f"Unit_Trace_Aging_Action_List_{as_of.isoformat()}.xlsx"
+        filename = ('Aging_Overview_' if overview else 'Unit_Trace_Aging_Action_List_')+as_of.isoformat()+'.xlsx'
     else:
         # Main Aging export intentionally mirrors the imported Aging report:
         # one visible row per unit, same 21-column operational layout, with the
@@ -378,5 +381,4 @@ def export_xlsx():
 @aging_bp.get("/download-template")
 def download_template():
     """Backward-compatible link: the consolidated workbook is now the only import source."""
-    flash("A separate Aging template is no longer required. Use the consolidated SCM workbook.", "success")
     return redirect("/?open_import=1")

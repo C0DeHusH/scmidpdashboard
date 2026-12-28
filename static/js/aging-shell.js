@@ -1,9 +1,7 @@
 (() => {
   const $ = (selector) => document.querySelector(selector);
   const nativeFetch = window.fetch.bind(window);
-  const isAdmin = Boolean(document.querySelector('#clearAllDataBtn'));
   let toastTimer = null;
-  let authRedirectPending = false;
 
   function toast(message, ok = true) {
     const el = $('#agingToast');
@@ -21,26 +19,8 @@
 
   window.showAgingToast = (message, tone = 'success') => toast(message, tone !== 'error' && tone !== false);
 
-  function adminLoginUrl() {
-    const next = window.location.pathname + window.location.search + window.location.hash;
-    return `/login?next=${encodeURIComponent(next)}`;
-  }
-
-  function scheduleAdminRelogin(message = 'Your Admin session expired. Please sign in again.') {
-    if (authRedirectPending) return;
-    authRedirectPending = true;
-    toast(message, false);
-    setTimeout(() => window.location.assign(adminLoginUrl()), 700);
-  }
-
-  async function appFetch(url, options = {}) {
-    const response = await nativeFetch(url, { credentials: 'same-origin', cache: 'no-store', ...options });
-    if (isAdmin && String(url).startsWith('/admin/') && (response.status === 401 || response.status === 403)) {
-      let data = {};
-      try { data = await response.clone().json(); } catch (_) {}
-      if (data.reauth_required) scheduleAdminRelogin(data.error || 'Admin access needs to be refreshed.');
-    }
-    return response;
+  function appFetch(url, options = {}) {
+    return nativeFetch(url, { cache: 'no-store', ...options });
   }
 
   function responseFilename(response, fallbackName) {
@@ -182,9 +162,9 @@
       button.textContent = 'Clearing…';
     }
     try {
-      const response = await appFetch('/admin/clear-data', {
+      const response = await appFetch('/api/clear-data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('form[action="/logout"] input[name="csrf_token"]')?.value || '' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmation }),
       });
       let data = {};

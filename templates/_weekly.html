@@ -11,7 +11,7 @@
  </div>
  <div class="allocation-actions">
   <button type="button" id="weeklyMax" class="expandTable">Maximize table</button>
-  {% if scm_role == 'admin' %}<a class="admin-only"  href="/api/allocation/workbook">Download weekly sheets</a>{% endif %}
+  <a href="/api/allocation/workbook">Download weekly sheets</a>
   <button type="button" id="weekInitial" hidden>Load existing distribution sheet</button>
   <input type="file" hidden id="weekFile" accept=".xlsx">
   <button type="button" id="weekRefresh">Refresh</button>

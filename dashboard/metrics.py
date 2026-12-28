@@ -912,10 +912,9 @@ class DashboardStore:
 
 
 
-    def bootstrap(self, role: str) -> Dict[str, Any]:
+    def bootstrap(self) -> Dict[str, Any]:
         branch = self.branches[0] if self.branches else ""
         return {
-            "role": role,
             "generated_at": self.generated_at.isoformat(),
             "has_data": bool(self.raw_records or self.management_records or any((v.get("ytd", {}).get("values") or v.get("weekly", {}).get("values")) for v in self.kpis.values())),
             "areas": ["Overall"] + self.areas,
