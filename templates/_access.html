@@ -1,0 +1,52 @@
+{% set signed = scm_user|default('') %}
+{% set action = 'Sign out' if signed else 'Sign in' %}
+<div class="role-box" aria-label="Account">
+ <div class="account-profile" title="{{ signed or 'Guest' }} · {{ scm_role|default('guest')|title }}">
+  <span class="account-avatar" aria-hidden="true">{{ (signed or 'G')[:1]|upper }}</span>
+  <div class="account-copy"><strong>{{ signed or 'Guest' }}</strong><span>{{ scm_role|default('guest')|title if signed else 'View only' }}</span></div>
+ </div>
+ <div class="account-controls">
+ {% if scm_role == 'admin' %}<button type="button" id="manageUsers" title="User access" aria-label="User access"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 4 5v2"/></svg><span>User access</span></button>{% endif %}
+ <button type="button" id="roleAction" data-signed="{{ 1 if signed else 0 }}" title="{{ action }}" aria-label="{{ action }}"><svg viewBox="0 0 24 24"><path d="M14 3h6v18h-6M3 12h13m-5-5 5 5-5 5"/></svg><span>{{ action }}</span></button>
+ </div>
+</div>
+<dialog class="staff-dialog" id="roleDialog" aria-labelledby="signTitle">
+ <form id="roleForm">
+  <header><small>SCM CONTROL TOWER</small><h2 id="signTitle">Staff sign in</h2><p>Use your Admin or Warehouse account.</p></header>
+  <div class="staff-fields">
+   <label>Username<input id="roleName" required autofocus autocomplete="username" placeholder="Enter username" maxlength="50"></label>
+   <label for="rolePassword">Password</label>
+   <div class="secret-field"><input id="rolePassword" type="password" required autocomplete="current-password" placeholder="Enter password" maxlength="256"><button type="button" id="showSecret" aria-label="Show password">Show</button></div>
+   <p id="roleError" role="alert"></p>
+   <footer><button type="button" id="roleCancel">Cancel</button><button type="submit" id="submitAccess">Sign in</button></footer>
+  </div>
+ </form>
+</dialog>
+{% if scm_role == 'admin' %}
+<dialog id="usersDialog">
+ <div class="userHead"><h2>User Access</h2><button type="button" id="usersClose">Close</button></div>
+ <div class="access-switch">
+  <button type="button" id="accountTab" aria-pressed="true">Accounts</button>
+  <button type="button" id="visibilityTab" aria-pressed="false">Workspace visibility</button>
+ </div>
+ <section id="accountsPanel">
+ <p>Guest can view and filter. Warehouse records deliveries. Admin manages allocations and users.</p>
+ <label>Account<select id="accountList"></select></label>
+ <form id="userForm">
+ <label>Username<input id="accountName" required maxlength="50" autocomplete="off"></label>
+ <label>Access level<select id="accountRole"><option value="guest">Guest</option><option value="warehouse">Warehouse</option><option value="admin">Admin</option></select></label>
+ <label>Account status<select id="accountStatus"><option value="yes">Enabled</option><option value="no">Disabled</option></select></label>
+ <label>New password<input type="password" autocomplete="new-password" minlength="6" maxlength="256" id="accountPassword"></label>
+ <p id="accountHint"></p><button id="userSave">Save user</button>
+ </form><p id="accountMsg" role="status"></p>
+ </section>
+ <section id="visibilityPanel" hidden>
+  <p>Choose which tabs each role can open. Guest includes visitors who have not signed in. Only Warehouse can update deliveries when Allocation is shown.</p>
+  <form id="visibilityForm">
+   <div id="visibilityGrid"></div>
+   <p id="visibilityMsg" role="status"></p>
+   <button id="saveVisibility" disabled>Save workspace access</button>
+  </form>
+ </section>
+</dialog>
+{% endif %}

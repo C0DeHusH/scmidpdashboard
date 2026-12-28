@@ -33,5 +33,10 @@ if not exist ".env" (
   if errorlevel 1 exit /b 1
 )
 
+"%PY%" -c "from dotenv import load_dotenv; load_dotenv('.env'); import os,pathlib,sys; sys.exit(0 if (pathlib.Path(os.getenv('SCM_DATA_DIR','uploads'))/'.scm_roles.json').exists() or (os.getenv('SCM_ADMIN_HASH') and os.getenv('SCM_WAREHOUSE_HASH')) else 1)"
+if errorlevel 1 (
+  "%PY%" configure_roles.py
+  if errorlevel 1 exit /b 1
+)
 "%PY%" app.py
 endlocal

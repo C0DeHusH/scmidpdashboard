@@ -1,0 +1,23 @@
+#tableView{position:fixed;inset:0;margin:0;padding:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;background:var(--surface,#fff);color:var(--text,#16253c);border:0;overflow:hidden}
+#tableView[open]{display:flex;flex-direction:column}
+#tableView::backdrop{background:#08162b}
+#tableView .view-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0b2349;color:#fff;font-size:14px}
+#tableView .view-bar strong{margin-right:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tableView .view-bar button,.allocation-actions button.expandTable{color:#fff!important;background:#2055bd!important;border:1px solid #5083d5;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;padding:8px 12px}
+#tableView .view-bar button[hidden],#tableView .expandTable,#tableView .allocation-heading,#tableView .allocation-cards,#tableView #weekPlan,#tableView #weekClose,#tableView #weekInitial,#tableView #weeklyPanel .allocation-actions a{display:none!important}
+#tableView .allocation-workspace{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;margin:0!important;padding:5px 10px!important;border:none!important;border-radius:0!important;overflow:auto}
+#tableView .allocation-table-scroll{flex:1 0 145px;max-height:none!important;min-height:0;overflow:auto;scrollbar-gutter:stable}
+#tableView .allocation-table th{position:sticky;top:0;z-index:2}
+#tableView .allocation-actions,#tableView .allocation-pagination,#tableView .allocation-message,#tableView #weeklyPanel .week-tools{margin:3px 0 5px}
+#tableView:not(.with-filters) :is(.allocation-filters,.week-tools,#weekReset,#allocationReset,#allocationUseSuggested,#weekRefresh){display:none!important}
+#tableView .allocation-filters{margin:2px 0;gap:6px}
+#tableView .allocation-actions:has(#weekDelivery[hidden]):not(:has(#weekRefresh:hover)){min-height:0}
+#tableView #worksheetPanel .allocation-table tr>:first-child{position:sticky;left:0;background:var(--surface,#fff);min-width:140px;z-index:1}
+#tableView #worksheetPanel .allocation-table thead tr>:first-child{z-index:3}
+#tableView #weeklyPanel .allocation-table td{padding:5px 7px}
+#tableView #weeklyPanel .allocation-table th{height:44px;padding:5px}
+#tableView .allocation-table{font-variant-numeric:tabular-nums}
+@media(max-width:720px){#tableView .view-bar{flex-wrap:wrap}#tableView .view-bar strong{width:100%;flex-basis:100%}#tableView .view-bar button{padding:6px 9px}#tableView #weeklyPanel .allocation-table tr>:first-child,#tableView #worksheetPanel .allocation-table tr>:first-child{min-width:112px;max-width:112px;overflow-wrap:anywhere}#tableView .allocation-workspace{padding:3px!important}}
+
+#tableView #worksheetPanel tr[data-allocated=true] td:nth-child(11){background:#3b82f61a}
+#tableView #worksheetPanel tr[data-allocated=true] td:nth-child(9){background:transparent}

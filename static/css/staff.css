@@ -1,0 +1,89 @@
+#scmSidebar .role-box{display:grid;gap:10px;margin:16px 0 0;padding:12px;background:var(--surface2,#edf4ff);border:1px solid var(--border,#ccd9ed);border-radius:14px;color:var(--text,#19304f);grid-template-columns:minmax(0,1fr)}
+.account-profile,.account-controls,.account-controls button{display:flex;align-items:center;gap:8px;min-width:0}
+.account-avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;background:linear-gradient(135deg,#224d99,#116bc9);color:white!important;font-weight:800;font-size:15px;border-radius:50%}
+.account-copy{min-width:0;display:grid;gap:1px}
+.account-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.account-copy span{color:var(--muted);font-size:11px}
+#scmSidebar .account-controls button{flex:auto;justify-content:center;gap:5px;padding:8px 5px;font-size:11px;white-space:nowrap;border-radius:8px;min-height:35px}
+#scmSidebar .account-controls svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#scmSidebar #roleAction[data-signed="1"]{background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--border)}
+#roleAction[data-signed="1"] svg{transform:rotate(180deg)}
+#scmSidebar .account-controls button:hover{filter:brightness(1.12);box-shadow:0 0 0 2px #438ff455}
+@media(min-width:1024px){
+ body.sidebar-collapsed #scmSidebar .role-box{justify-items:center;padding:10px 0;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0}
+ body.sidebar-collapsed .account-copy,body.sidebar-collapsed .account-controls button span{display:none}
+ body.sidebar-collapsed .account-controls{flex-direction:column}
+ body.sidebar-collapsed #scmSidebar .account-controls button{width:38px;height:38px}
+}
+dialog.staff-dialog#roleDialog,dialog.staff-dialog#lineEditor{margin:auto;max-height:94dvh;width:min(420px,94vw);padding:0;overflow:auto;border:1px solid var(--border);border-radius:20px;box-shadow:0 24px 70px #07193650;background:var(--surface,#fff);color:var(--text,#132c49)}
+dialog.staff-dialog::backdrop{background:#04172c99!important;backdrop-filter:blur(4px)}
+dialog.staff-dialog header{background:linear-gradient(110deg,#102750,#174985);border-bottom:3px solid #438ef6;padding:22px 24px;overflow-wrap:anywhere}
+dialog.staff-dialog header small{font-size:10px;font-weight:800;letter-spacing:.16em;color:#a8d6ff!important}
+dialog.staff-dialog header h2,#roleDialog header h2{font:800 23px/1.25 Inter,system-ui;margin:5px 0;color:white!important}
+dialog.staff-dialog header p{color:#dceaff!important;font-size:13px}
+.staff-fields{padding:18px 24px 22px}
+.staff-dialog .staff-fields label,#roleDialog .staff-fields label{display:block;margin:0 0 6px;font-weight:700;font-size:13px}
+.staff-dialog .staff-fields :is(input,select,textarea),#roleDialog .staff-fields input{display:block;width:100%;background:var(--surface);color:inherit;border:1px solid var(--border2,#96adc7);border-radius:9px;padding:10px 12px;font-size:14px;font-weight:500;margin:6px 0 15px;min-width:0}
+.staff-dialog :is(input,textarea,select):focus{outline:2px solid #4187eb;outline-offset:1px}
+.staff-dialog .secret-field{position:relative}
+#roleDialog .secret-field input{padding-right:66px}
+#roleDialog #showSecret{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent!important;color:var(--sky,#3985ee)!important}
+.staff-fields footer{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
+.staff-fields footer button,#roleDialog footer button{border-radius:9px;padding:10px 18px;font-size:13px;font-weight:700;background:#2057bf!important;color:white!important}
+.staff-fields footer button[type=button],#roleDialog #roleCancel{background:var(--surface2)!important;color:var(--text)!important;border:1px solid var(--border)}
+#lineEditor #lineAccept.danger{background:#b92738!important}
+#roleDialog #submitAccess{flex:1}
+.line-pair{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+#lineInfo{font-size:13px;color:var(--muted);line-height:1.5}
+#lineError,#roleError{color:#dc4545;font-size:13px;line-height:1.5}
+#lineInputs[hidden]{display:none!important}
+#weeklyPanel input[aria-invalid=true]{border:2px solid #dc374b!important;outline:2px solid #dc374b25}
+#worksheetPanel .line-tools{position:sticky;right:0;min-width:136px;white-space:nowrap;background:var(--surface,#fff);box-shadow:-3px 0 6px #0b244711;text-align:center;z-index:1}
+#worksheetPanel th.line-tools{z-index:4}
+.line-tools button{padding:6px 9px;color:var(--sky,#2054a3);background:var(--sky-bg,#e1efff);border-radius:7px;font-weight:700;font-size:12px}
+.line-tools button[data-action=delete]{margin-left:5px;background:#ffeaed;color:#a01f34}
+.line-tools button:disabled{opacity:.42}
+#worksheetPanel [data-allocated=true] :disabled:not(button){opacity:1;color:inherit}
+@media(max-width:620px){#worksheetPanel .line-tools{position:static;min-width:116px}.line-pair{grid-template-columns:1fr}}
+
+#allocationPlanner .planner-toolbar{align-items:flex-end;gap:10px;flex-wrap:wrap}
+#allocationPlanner .planner-toolbar > :is(button,a,.allocation-import-label),#allocationImportMode,#allocationWeek{
+ box-sizing:border-box;height:42px;min-height:42px;margin:0;line-height:1.25;font-size:13px;border-radius:9px
+}
+#allocationPlanner .allocation-week{margin:0;min-width:0;max-width:100%;gap:6px}
+#allocationPlanner .allocation-heading .allocation-week{width:174px}
+#allocationPlanner .planner-toolbar .allocation-week{width:220px}
+#weekBody .edit-week-line{float:right;margin:0 0 3px 6px;padding:4px 10px;border:1px solid #5385db;border-radius:6px;background:#2055bd;color:white;font-weight:700;font-size:12px}
+#weekBody .edit-week-line:hover{background:#17449c}
+@media(max-width:680px){
+ #allocationPlanner .planner-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #allocationPlanner .planner-toolbar > :is(button,a,.allocation-import-label){padding:4px;white-space:normal;text-align:center;height:auto}
+ #allocationPlanner .planner-toolbar .allocation-week,#allocationPlanner .planner-toolbar a,#allocationPlanner .allocation-heading .allocation-week{grid-column:1/-1;width:100%}
+}
+
+#weeklyPanel .allocation-week{min-width:0;max-width:100%}
+#weekSelect{width:100%;max-width:100%}
+#weeklyPanel .allocation-table{min-width:calc(2320px - 105px * var(--columns-hidden,0))}
+#worksheetPanel .allocation-table{min-width:calc(1250px - 85px * var(--columns-hidden,0))}
+#weeklyPanel input[data-field=sts][aria-invalid=true]{outline:2px solid #ec5454;outline-offset:-2px}
+#usersDialog{width:min(560px,96vw);max-height:92dvh;overflow:auto}
+#usersDialog .access-switch{display:flex;gap:6px;margin:16px 0 10px;padding:4px;background:#7186a81c;border-radius:12px}
+#usersDialog .access-switch button{flex:1;font-size:13px;padding:10px 4px}
+#usersDialog .access-switch button[aria-pressed=false]{color:inherit;background:transparent}
+#usersDialog section[hidden]{display:none!important}
+#visibilityGrid{display:grid;grid-template-columns:1fr repeat(2,minmax(82px,23%));align-items:center;gap:10px;font-size:13px;margin:18px 0}
+#visibilityGrid strong{font-size:12px;padding-bottom:7px;border-bottom:1px solid #899ab65c}
+#visibilityGrid span{font-weight:600;overflow-wrap:anywhere}
+#usersDialog #visibilityGrid select{min-width:0;padding:8px 5px;font-size:13px;margin:0}
+#usersDialog #saveVisibility{width:100%;font-size:14px}
+@media(max-width:460px){#usersDialog{padding:14px}#visibilityGrid{gap:8px 4px;font-size:12px}}
+
+.allocation-actions .column-trigger{gap:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.column-trigger::after{content:"";width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;margin:-3px 2px 0 0}
+.column-trigger[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+.column-picker[popover]{position:fixed;inset:auto;margin:0;width:min(278px,calc(100vw - 16px));padding:0 6px 6px;border:1px solid var(--alloc-border,#8594aa);border-radius:12px;box-shadow:0 12px 36px #06132d40;background:var(--surface,#112036);color:var(--text,#e2e8f0);overflow:auto;overscroll-behavior:contain}
+.column-picker label{display:flex;align-items:center;gap:11px;padding:6px 10px;line-height:18px;font-size:13px;font-weight:550;border-radius:6px;cursor:pointer;text-transform:none;letter-spacing:normal}
+.column-picker label:first-child{position:sticky;top:0;background:var(--surface,#112036);border-bottom:1px solid var(--alloc-border,#425370);border-radius:0;font-weight:800;padding-block:11px;margin-bottom:4px;z-index:1}
+.column-picker label:hover,.column-picker label:focus-within{box-shadow:inset 0 0 0 40px #548bfa1c}
+:is(#weeklyPanel,#worksheetPanel) .column-picker input[type=checkbox]{appearance:auto;accent-color:#2866df;cursor:pointer;min-width:16px;width:16px;min-height:16px!important;height:16px!important;margin:0;padding:0}
+.allocation-table[hidden]{display:none!important}

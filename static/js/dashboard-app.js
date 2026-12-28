@@ -263,7 +263,7 @@ async function openDirectPrint(url,payload,title='Print Preview'){
   }catch(err){try{win.close()}catch(_){ }toast(err?.message||'Unable to prepare print preview.',false)}
 }
 function syncThemeButton(){const light=state.theme==='light';$('#themeLabel').textContent=light?'Dark Mode':'Light Mode';const icon=$('#themeIcon');if(icon)icon.innerHTML=light?'<svg viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'}
-function setTheme(theme){state.theme=theme;document.documentElement.dataset.theme=theme;localStorage.setItem('scm-theme',theme);syncThemeButton();if(state.boot)renderKPIs(state.boot.kpis);if(state.statusData)renderStatusChart(state.statusData)}
+function setTheme(theme){state.theme=theme;document.documentElement.dataset.theme=theme;localStorage.setItem('scm-theme',theme);syncThemeButton();if(state.boot?.kpis)renderKPIs(state.boot.kpis);if(state.statusData)renderStatusChart(state.statusData)}
 function applySidebarPreference(){
   const collapsed=localStorage.getItem('scm-sidebar-collapsed')==='1';document.body.classList.toggle('sidebar-collapsed',collapsed);document.body.classList.toggle('sidebar-expanded',!collapsed);const b=$('#sidebarToggle');if(b)b.title=collapsed?'Expand sidebar':'Collapse sidebar';
 }
@@ -312,7 +312,7 @@ function refreshManagementComputed(key){const row=state.management?.renderedRows
 function updateManagementField(key,field,value){const row=state.management?.renderedRows?.find(x=>x.key===key);if(!row)return;let v=value;if(managementNumericFields.has(field))v=Math.max(0,Number(value||0));if(field==='quantity')row.allocation=v;else row[field]=v;state.managementEdits[key]=managementEditFor(row);refreshManagementComputed(key)}
 function bindManagementInputs(){$$('.managementFieldInput').forEach(inp=>{const handler=()=>{const key=decodeURIComponent(inp.dataset.managementKey||''),field=inp.dataset.managementField;if(inp.validity.badInput)return;updateManagementField(key,field,inp.value);const row=state.management?.renderedRows?.find(x=>x.key===key);if(!row)return;const value=field==='quantity'?row.allocation:row[field];$$(`[data-management-key="${inp.dataset.managementKey}"][data-management-field="${field}"]`).forEach(other=>{if(other!==inp)other.value=value});if(document.activeElement!==inp)inp.value=value};inp.oninput=handler;inp.onchange=handler;inp.onblur=()=>{const row=state.management?.renderedRows?.find(x=>x.key===decodeURIComponent(inp.dataset.managementKey||''));if(row)inp.value=inp.dataset.managementField==='quantity'?row.allocation:row[inp.dataset.managementField]}})}
 function managementClassSelect(key,value){return `<select data-management-key="${key}" data-management-field="class" class="managementFieldInput management-edit font-black"><option value="A" ${value==='A'?'selected':''}>Class A</option><option value="B" ${value==='B'?'selected':''}>Class B</option><option value="C" ${value==='C'?'selected':''}>Class C</option><option value="" ${!value?'selected':''}>Unclassified</option></select>`}
-function managementInput(key,field,value,type='text',extra=''){return `<input data-management-key="${key}" data-management-field="${field}" type="${type}" value="${escapeHtml(value)}" class="managementFieldInput management-edit ${type==='number'?'num':''}" aria-label="${escapeHtml(({unit_cost:'Unit Cost',inventory:'Inventory',po_balance:'PO Balance',quantity:'Order Quantity',remarks:'Remarks'})[field]||field)}" ${type==='number'?'min="0"':''} ${extra}>`}
+function managementInput(key,field,value,type='text',extra=''){return `<input ${document.body.dataset.role==='admin'?'':'disabled'} data-management-key="${key}" data-management-field="${field}" type="${type}" value="${escapeHtml(value)}" class="managementFieldInput management-edit ${type==='number'?'num':''}" aria-label="${escapeHtml(({unit_cost:'Unit Cost',inventory:'Inventory',po_balance:'PO Balance',quantity:'Order Quantity',remarks:'Remarks'})[field]||field)}" ${type==='number'?'min="0"':''} ${extra}>`}
 function renderManagement(d){
   state.management=d;populateManagementFilters(d.filters||{},d.selected||{});$('#managementSourceTitle').textContent=d.title||'Management Order Planning';
   const rows=managementRowsWithEdits(d);state.management.renderedRows=rows;const body=$('#managementTableBody'),mobile=$('#managementMobileCards');$('#managementEmpty').classList.toggle('hidden',rows.length>0);
@@ -331,6 +331,7 @@ async function loadManagement(){
 const workspaceLoads=new Map();
 const loadedWorkspaces=new Set();
 function ensureWorkspace(tab){
+  if(tab==='allocation')return window.AllocationWorkspace?.load();
   if(!state.boot||!['management','simulator'].includes(tab)||loadedWorkspaces.has(tab))return;
   if(workspaceLoads.has(tab))return workspaceLoads.get(tab);
   const task=(tab==='management'?loadManagement():populateModels(true))
@@ -342,15 +343,24 @@ function ensureWorkspace(tab){
 async function init(){
   document.body.classList.add('app-busy');
   try{
+    if(!$('#dashboardTab')){
+      if($('#simBranch')){
+        const data=await fetchJson('/api/simulator/branches',{},'simBranches');
+        $('#simBranch').innerHTML=optionHtml(data.branches);
+      }
+      state.boot={};
+      ensureWorkspace($('.mainTab.tab-active')?.dataset.tab);
+      return;
+    }
     const d=await fetchJson('/api/bootstrap',{cache:'no-store'},'bootstrap');if(!d)throw new Error('Dashboard bootstrap was cancelled.');state.boot=d;
     $('#lastRefresh').textContent=`${d.data_source||'Local Data'} • Refreshed ${new Date(d.generated_at).toLocaleString()}`;
     const dataChip=$('#workspaceDataChip');if(dataChip){const ready=!!d.has_data;dataChip.classList.toggle('status-ready',ready);dataChip.classList.toggle('status-empty',!ready);dataChip.innerHTML=`<span class="workspace-chip-dot"></span><strong>${escapeHtml(ready?(d.data_source||'Data Ready'):'No Data Loaded')}</strong>`;}
     $('#areaFilter').innerHTML=optionHtml(d.areas);
     $('#branchFilter').innerHTML=optionHtml(d.branches);
-    $('#simBranch').innerHTML=optionHtml(d.branches);
+    if($('#simBranch'))$('#simBranch').innerHTML=optionHtml(d.branches);
     populateStatusFilters(d.status_summary.filters);
     renderKPIs(d.kpis);renderReorderModelCard(d.reorder_card);renderArea(d.area);renderBranch(d.branch);renderStatusSummary(d.status_summary);
-    $('#branchFilter').value=d.branch.branch;$('#simBranch').value=d.branch.branch;
+    $('#branchFilter').value=d.branch.branch;if($('#simBranch'))$('#simBranch').value=d.branch.branch;
     ensureWorkspace($('.mainTab.tab-active')?.dataset.tab||'dashboard');
   }finally{
     requestAnimationFrame(()=>document.body.classList.remove('app-busy'));
@@ -359,37 +369,51 @@ async function init(){
 const workspaceViews={
   dashboard:{title:'Executive Dashboard',subtitle:'Network inventory health, stock-out exposure, replenishment priorities, and distribution execution in one decision workspace.'},
   management:{title:'Management Order Plan',subtitle:'Review model-level inventory, PO balance, order quantity, projected DoI, and financial exposure with management-ready controls.'},
+  allocation:{title:'Allocation',subtitle:'Review weekly allocations, delivery progress, outstanding units and archived weeks.'},
   simulator:{title:'Branch Request Simulator',subtitle:'Model branch requests before execution and immediately see inventory, stock-status, suggested-transfer, and new DoI impact.'}
 };
 function syncWorkspaceHero(tab){const m=workspaceViews[tab]||workspaceViews.dashboard;const t=$('#workspaceHeroTitle'),sub=$('#workspaceHeroSubtitle');if(t)t.textContent=m.title;if(sub)sub.textContent=m.subtitle;document.title=`${m.title} · SCM IDP Control Tower`;}
 $$('.mainTab').forEach(btn=>btn.onclick=()=>{
   $$('.mainTab').forEach(b=>b.classList.remove('tab-active'));btn.classList.add('tab-active');
-  const tab=btn.dataset.tab,panels={dashboard:$('#dashboardTab'),management:$('#managementTab'),simulator:$('#simulatorTab')};
+  const tab=btn.dataset.tab,panels={dashboard:$('#dashboardTab'),management:$('#managementTab'),simulator:$('#simulatorTab'),allocation:$('#allocationTab')};
   syncWorkspaceHero(tab);try{const u=new URL(window.location.href);if(tab==='dashboard')u.searchParams.delete('tab');else u.searchParams.set('tab',tab);history.replaceState({},'',u.pathname+(u.search||''));}catch(_){}
-  Object.entries(panels).forEach(([name,panel])=>panel.classList.toggle('hidden',name!==tab));
+  Object.entries(panels).forEach(([name,panel])=>panel?.classList.toggle('hidden',name!==tab));
   ensureWorkspace(tab);
   const active=panels[tab];if(active){active.classList.remove('view-enter');void active.offsetWidth;active.classList.add('view-enter');setTimeout(()=>active.classList.remove('view-enter'),460)}
   document.body.classList.remove('sidebar-mobile-open');window.scrollTo({top:0,behavior:'smooth'});
 });
 $$('.classTab').forEach(btn=>btn.onclick=()=>{state.classFilter=btn.dataset.class;renderClassModels();animateRefresh($('#modelTable'))});
 $$('.reorderClassFilter').forEach(btn=>btn.onclick=()=>{state.reorderClassFilter=btn.dataset.reorderClass||'All';renderReorderModelCard(state.reorderCard)});if($('#reorderBrandFilter'))$('#reorderBrandFilter').onchange=e=>{state.reorderBrandFilter=e.target.value||'All Brands';renderReorderModelCard(state.reorderCard)};
-$('#themeBtn').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');syncThemeButton();syncPointDataButton();$('#pointDataBtn').onclick=()=>setPointDataVisibility(!state.showPointData);
+$('#themeBtn').onclick=()=>setTheme(state.theme==='dark'?'light':'dark');syncThemeButton();syncPointDataButton();if($('#pointDataBtn'))$('#pointDataBtn').onclick=()=>setPointDataVisibility(!state.showPointData);
 initWorkspaceChrome();
-const requestedWorkspaceTab=new URLSearchParams(window.location.search).get('tab');if(['management','simulator'].includes(requestedWorkspaceTab)){const requestedBtn=$(`.mainTab[data-tab="${requestedWorkspaceTab}"]`);if(requestedBtn)requestedBtn.click();}else{syncWorkspaceHero('dashboard');if(requestedWorkspaceTab==='delivery'){const u=new URL(location.href);u.searchParams.delete('tab');history.replaceState({},'',u.pathname+u.search)}}
+const requestedWorkspaceTab=new URLSearchParams(window.location.search).get('tab');
+const availableTabs=$$('.mainTab');
+const firstTab=availableTabs.find(b=>b.dataset.tab===requestedWorkspaceTab)
+  || availableTabs.find(b=>b.dataset.tab===(document.body.dataset.role==='admin'?'dashboard':'allocation'))
+  || availableTabs[0];
+if(firstTab)firstTab.click();
+if($('#dashboardTab')){
 $('#periodFilter').onchange=e=>{state.period=e.target.value;renderKPIs(state.boot.kpis)};
 $('#areaFilter').onchange=e=>selectArea(e.target.value);
 $('#areaDetailClose').onclick=()=>selectArea('Overall');
 ['#areaDetailBranch','#areaDetailClass','#areaDetailStatus'].forEach(id=>$(id).onchange=renderAreaModelDetails);$('#areaDetailSearch').oninput=renderAreaModelDetails;
 $('#branchFilter').onchange=async e=>{try{const d=await fetchJson('/api/branch?branch='+encodeURIComponent(e.target.value),{},'branch');if(d)renderBranch(d)}catch(err){toast(err.message||'Unable to load Branch data.',false)}};
+}
+if($('#simulatorTab')){
 $('#simBranch').onchange=()=>populateModels(true);$('#simBrand').onchange=()=>populateModels(false);
 initModelCombo('simModel','simModelDropdown',()=>state.requestBuilderModels.map(m=>({value:m,label:m})),loadModel,loadModel);$('#requestQty').oninput=calcNewDoi;
+}
+if($('#dashboardTab')){
 ['#statusAreaFilter','#statusBranchFilter','#statusBrandFilter','#statusModelFilter','#statusClassFilter','#statusStockFilter'].forEach(sel=>$(sel).onchange=loadStatusSummary);
 $('#statusResetBtn').onclick=()=>{$('#statusAreaFilter').value='Overall';$('#statusBranchFilter').value='All Branches';$('#statusBrandFilter').value='All Brands';$('#statusModelFilter').value='All Models';$('#statusClassFilter').value='All Classes';$('#statusStockFilter').value='All Statuses';loadStatusSummary()};
+}
+if($('#managementTab')){
 ['#managementBrandFilter','#managementClassFilter','#managementStatusFilter'].forEach(sel=>$(sel).onchange=()=>{modelCombos.get('managementModelFilter')?.close();managementFiltersChanged()});
 initManagementMultiSelect();
 $('#managementResetBtn').onclick=()=>{$('#managementBrandFilter').value='All Brands';$('#managementClassFilter').value='All Classes';$('#managementStatusFilter').value='All Statuses';modelCombos.get('managementModelFilter')?.reset();modelCombos.get('managementModelFilter')?.close();managementFiltersChanged()};
     if($('#saveManagementBtn'))$('#saveManagementBtn').onclick=async()=>{if(!Object.keys(state.managementEdits).length){toast('No Management planning changes to save.');return}const r=await appFetch('/api/management/allocations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({allocations:state.managementEdits})});const d=await r.json();if(!r.ok){toast(d.error||'Management order save failed.',false);return}toast((d.message||'Order Plan saved.')+' Ready to Download Excel or Print Plan.');state.managementEdits={};await loadManagement()};
   if($('#downloadManagementBtn'))$('#downloadManagementBtn').onclick=async()=>{const payload=managementOutputPayload();const r=await appFetch('/api/export/management',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok){toast(await responseErrorMessage(r,'Management Excel export failed.'),false);return}await downloadResponse(r,'Management_Order_Plan.xlsx')};
+}
   const clearDataModal=$('#clearDataModal');if($('#clearAllDataBtn'))$('#clearAllDataBtn').onclick=openClearDataModal;if($('#cancelClearDataBtn'))$('#cancelClearDataBtn').onclick=closeClearDataModal;if($('#confirmClearDataBtn'))$('#confirmClearDataBtn').onclick=clearAllUserData;if(clearDataModal)clearDataModal.onclick=e=>{if(e.target===clearDataModal)closeClearDataModal()};if($('#clearDataConfirmation'))$('#clearDataConfirmation').onkeydown=e=>{if(e.key==='Enter')clearAllUserData()};
   if($('#pptBtn'))$('#pptBtn').onclick=async()=>{const btn=$('#pptBtn'),label=btn?.querySelector('.sidebar-label'),oldText=label?.textContent||'Export Deck';const area=$('#areaFilter').value,branch=$('#branchFilter').value,reorderBrand=state.reorderBrandFilter||'All Brands';if(btn)btn.disabled=true;if(label)label.textContent='Generating Deck…';toast('Generating the executive PowerPoint deck…');try{const r=await appFetch(`/api/export/pptx?area=${encodeURIComponent(area)}&branch=${encodeURIComponent(branch)}&reorder_brand=${encodeURIComponent(reorderBrand)}`);if(!r.ok){let e={};try{e=await r.json()}catch(_){ }toast(e.error||'PowerPoint export failed.',false);return}await downloadResponse(r,'SCM_Executive_Review.pptx');toast('PowerPoint deck generated successfully.')}catch(err){toast('PowerPoint export failed. '+(err?.message||''),false)}finally{if(btn)btn.disabled=false;if(label)label.textContent=oldText}};
   if($('#addRequest'))$('#addRequest').onclick=()=>{const m=state.model,q=Number($('#requestQty').value||0);if(!m||!Number.isSafeInteger(q)||q<=0){toast('Enter a positive whole-unit request quantity.',false);return}const nd=projectedDoi(m,q)??'N/A';state.requests.push({...m,requested_qty:q,new_doi:nd,remarks:$('#remarks').value.trim()});renderRequest();toast(`Request line added for ${m.branch}.`);$('#remarks').value=''};

@@ -1,0 +1,164 @@
+(()=>{
+ const el=id=>document.getElementById(id), role=document.body.dataset.role;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const format=n=>Number(n).toLocaleString('en-PH');
+ let locations=[];
+ let active,view,archive=false,busy=false,changes=new Map(),draft=false;
+ const admin=role==='admin', warehouse=role==='warehouse';
+ function info(msg,error=false){el('weekMessage').textContent=msg;el('weekMessage').dataset.error=String(error)}
+ const period=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+ function range(iso){
+  const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+5);
+  const start=new Date(iso+'T00:00:00Z');
+  return period.formatRange?period.formatRange(start,d):period.format(start)+' – '+period.format(d);
+ }
+ function options(id,values,label){
+  const node=el(id),old=node.value;
+  node.replaceChildren(new Option(label,''));
+  [...new Set(values.filter(Boolean))].sort().forEach(v=>node.add(new Option(v,v)));
+  if(values.includes(old))node.value=old;
+ }
+ function filtered(){
+  const area=el('weekArea').value,branch=el('weekBranch').value,status=el('weekStatus').value,q=el('weekSearch').value.trim().toLowerCase();
+  return view.rows.filter(r=>(!el("weekSource").value||el("weekSource").value===(r.source||"Unassigned"))&&(!area||r.area===area)&&(!branch||r.branch===branch)&&(!status||(status==='open'?r.pending>0:r.status===status))&&[r.model,r.brand,r.branch,r.sts].some(v=>String(v||'').toLowerCase().includes(q)));
+ }
+ function cards(rows){
+  const total=k=>rows.reduce((n,r)=>n+r[k],0),qty=total('quantity'),done=total('delivered'),carry=total('carried');
+  el('weekCards').innerHTML=[['Carried in',format(carry)],['New units',format(qty-carry)],['Allocated',format(qty)],['Delivered',format(done)],['Pending',format(qty-done)],['Fulfillment',qty?(100*done/qty).toFixed(1)+'%':'—']].map(([k,v])=>'<div class="allocation-card"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+ }
+ function render(){
+  if(!view)return;
+  const editable=warehouse&&!archive,rows=filtered();
+  cards(rows);
+  const groups=new Map();
+  rows.forEach(r=>{
+    const name=r.source||'Unassigned';
+    const totals=groups.get(name)||[0,0];
+    totals[0]+=r.delivered;totals[1]+=r.quantity;groups.set(name,totals);
+  });
+  el('sourceSummary').innerHTML=[...groups].map(([name,[done,qty]])=>
+   `<div class="source-progress"><div><b>${esc(name)}</b><span>${format(done)} of ${format(qty)} delivered</span></div><progress max="${qty}" value="${done}" aria-label="${esc(name)} delivery progress"></progress></div>`).join('');
+
+  el('weekTitle').textContent=(archive?'Allocation History · ':'Current Allocations · ')+range(view.week_start);
+  el('weekHelp').textContent=archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':editable?'Enter cumulative units and an STS No. and delivery date for every changed line.':admin?'Select Edit beside a model to revise its allocation. Archiving carries pending units into the next week.':'View and filter saved allocations and delivery progress.';
+  el('weekInitial').hidden=!admin||archive||active.rows.length>0||active.history.length>0;
+  el('weekDelivery').hidden=!editable;el('weekClose').hidden=!admin||archive;el('weekPlan').hidden=!admin||archive;
+  if(admin)el('allocationPlanner').hidden=archive;
+  el('weekDelivery').disabled=!changes.size||busy;
+  el('weekClose').disabled=busy||draft||(!active.locked&&!active.rows.length);
+  el('weekBody').innerHTML=rows.map(r=>{
+   const v=changes.get(r.key)||r;
+   const history=(r.updates||[]).slice().reverse().map(x=>'<p>'+esc(new Date(x.at).toLocaleString())+' · '+esc(x.user||'Warehouse')+' · '+x.previous+' → '+x.delivered+' '+esc(x.note)+'</p>').join('');
+   const field=(k,label,kind='text')=>editable?`<input type="${kind}" data-field="${k}" aria-label="${label}" maxlength="${k==='sts'?200:500}" value="${esc(v[k])}">`:esc(r[k]||'—');
+   const delta=r.delivery_date&&r.allocation_date?(Date.parse(r.delivery_date)-Date.parse(r.allocation_date))/86400000:null;
+   return `<tr data-key="${esc(r.key)}"><td>${admin&&!archive?'<button type="button" class="edit-week-line">Edit</button>':''}<strong>${esc(r.model)}</strong><small>${esc(r.branch)} · ${esc(r.brand)} ${r.carried?' · '+r.carried+' carried':''}</small></td>
+   <td>${esc(r.class||'—')}</td><td>${esc(r.inventory??'—')}</td><td>${esc(r.doi??'—')}</td><td>${esc(r.stock_status||'—')}</td><td>${r.quantity}</td>
+   <td>${editable?'<input aria-label="Actual transfer '+esc(r.branch+' '+r.model)+'" type="number" min="0" step="1" max="'+r.quantity+'" value="'+esc(v.delivered)+'">':r.delivered}</td>
+   <td>${r.pending}</td><td><span class="warehouse-tag" data-location="${esc(r.source)}">${esc(r.source||'Unassigned')}</span></td><td>${esc(r.branch)}</td><td>${esc(r.area||'—')}</td><td>${esc(r.remarks)}</td>
+   <td>${field('sts','STS No.')}</td><td>${esc(r.allocation_date||'—')}</td><td>${field('delivery_date','Delivery date','date')}</td>
+   <td>${delta===null?'—':delta<0?'Check dates':delta}</td><td><span class="week-status ${r.status}">${r.status}</span></td>
+   <td>${field('branch_comment','Branch comment')}</td><td>${field('delivery_note','Delivery note')}${history?'<details><summary>Update history</summary>'+history+'</details>':''}</td></tr>`
+  }).join('')||'<tr><td colspan="19">No saved lines match this view.</td></tr>';
+  info(archive?rows.length+' archived lines in view':changes.size?changes.size+' unsaved delivery updates. Totals show the last saved quantities.':draft?'Unsaved plan changes. Save below before closing the week.':rows.length+' saved lines in view');
+ }
+ function show(data,isArchive){
+  view=data;archive=isArchive;
+  options('weekSource',[...locations,...data.rows.map(r=>r.source),...(data.rows.some(r=>!r.source)?['Unassigned']:[])],'All sources');
+  options('weekArea',data.rows.map(r=>r.area),'All areas');
+  options('weekBranch',data.rows.map(r=>r.branch),'All branches');
+  render();
+ }
+ function accept(data){
+  if(data.source_locations)locations=data.source_locations;
+  active=data;changes.clear();draft=false;
+  el('weekSelect').replaceChildren(new Option('Current Allocations · '+range(data.week_start),''));
+  for(const h of data.history)el('weekSelect').add(new Option('Allocation History · '+range(h.week_start),h.week_start));
+  show(data,false);
+ }
+ async function api(url,payload){
+  const response=await fetch('/api/allocation'+url,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to load week.');return data;
+ }
+ async function run(fn){
+  if(busy)return;
+  busy=true;el('weeklyPanel').inert=true;if(admin)el('allocationPlanner').inert=true;
+  try{await fn()}catch(e){info(e.message,true);el('weekSelect').value=archive?view.week_start:''}
+  finally{busy=false;el('weeklyPanel').inert=false;if(admin)el('allocationPlanner').inert=false;el('weekDelivery').disabled=!changes.size;el('weekClose').disabled=draft||(!active?.locked&&!active?.rows.length)}
+ }
+ el('weekSelect').onchange=()=>run(async()=>{
+  const choice=el('weekSelect').value;
+  if(choice)show(await api('?archive='+encodeURIComponent(choice)),true);
+  else show(active,false);
+ });
+ el('weekInitial').onclick=()=>el('weekFile').click();
+ el('weekFile').onchange=()=>run(async()=>{
+  const file=el('weekFile').files[0];el('weekFile').value='';
+  if(!file)return;
+  if(draft)throw Error('Reload the empty plan before initializing a distribution file.');
+  if(!confirm('Initialize the saved week from '+file.name+' including existing actual transfers? The active sheet date label sets the week when recognized.'))return;
+  const form=new FormData();form.append('file',file);form.append('revision',active.revision);form.append('week_start',active.week_start);
+  const res=await fetch('/api/allocation/initial',{method:'POST',body:form});
+  const data=await res.json();if(!res.ok)throw Error(data.error);
+  window.AllocationWorkspace.apply(data);info('Loaded '+data.rows.length+' saved distribution lines.');
+ });
+ el('weekRefresh').onclick=()=>{
+  if(changes.size&&!confirm('Discard unsaved delivery changes and reload?'))return;
+  if(admin)window.AllocationWorkspace.load(true);else run(async()=>accept(await api('')));
+ };
+ el('weekPlan').onclick=()=>el('allocationPlanner').scrollIntoView({behavior:'smooth'});
+ el('weekBody').onclick=e=>{
+  if(admin&&!archive&&!busy&&e.target.closest('.edit-week-line'))
+    window.AllocationWorkspace.editLine(e.target.closest('tr').dataset.key);
+ };
+ el('weekBody').oninput=e=>{
+  if(!warehouse||archive)return;
+  const tr=e.target.closest('tr'),key=tr.dataset.key,input=tr.querySelector('input[type=number]');
+  changes.set(key,{key,delivered:input.value===''?null:Number(input.value),...Object.fromEntries([...tr.querySelectorAll('[data-field]')].map(x=>[x.dataset.field,x.value]))});
+  const sts=tr.querySelector('[data-field=sts]');
+  sts.required=true;
+  sts.setCustomValidity(sts.value.trim()?'':'Enter the STS No.');
+  sts.setAttribute('aria-invalid',String(!sts.value.trim()));
+  const date=tr.querySelector('[data-field=delivery_date]');
+  date.required=true;
+  date.setAttribute('aria-invalid',String(!date.value));
+  el('weekDelivery').disabled=false;info(changes.size+' unsaved changes. Totals and status update after saving.');
+ };
+ el('weekDelivery').onclick=()=>run(async()=>{
+  for(const c of changes.values()){
+   const row=active.rows.find(r=>r.key===c.key);
+   const missing=!c.sts?.trim()?'sts':!c.delivery_date?'delivery_date':null;
+   if(missing){
+    let tr=[...el('weekBody').rows].find(x=>x.dataset.key===c.key);
+    if(!tr){
+      for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).value='';
+      render();
+      tr=[...el('weekBody').rows].find(x=>x.dataset.key===c.key);
+    }
+    const field=tr.querySelector('[data-field='+missing+']');
+    field.dispatchEvent(new Event('reveal-column',{bubbles:true}));
+    if(missing==='sts')field.setCustomValidity('Enter the STS No.');
+    field.required=true;
+    field.setAttribute('aria-invalid','true');
+    requestAnimationFrame(()=>{
+      field.scrollIntoView({block:'center',inline:'center'});
+      field.focus({preventScroll:true});field.reportValidity();
+    });
+    throw Error(row.branch+' / '+row.model+' — '+(missing==='sts'?'STS No.':'Delivery Date')+' is required. No updates were saved.');
+   }
+   if(!Number.isInteger(c.delivered)||c.delivered<0||c.delivered>row.quantity)throw Error(row.branch+' / '+row.model+' requires 0 to '+row.quantity+' whole delivered units.');
+  }
+  accept(await api('/delivery',{revision:active.revision,changes:[...changes.values()]}));info('Delivery updates saved.');
+ });
+ el('weekClose').onclick=()=>run(async()=>{
+  if(draft)throw Error('Save the allocation draft first.');
+  const pending=active.rows.reduce((s,r)=>s+r.pending,0);
+  if(!confirm('Archive the entire week starting '+active.week_start+'? This locks all lines, including hidden ones, and forwards '+pending+' pending units into the next week. This cannot be undone.'))return;
+  const data=await api('/close',{revision:active.revision,confirm_week:active.week_start});
+  window.AllocationWorkspace.apply(data);info('Week archived. '+pending+' units carried into '+data.week_start+'.');
+ });
+ for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).addEventListener(id==='weekSearch'?'input':'change',render);
+ el('weekReset').onclick=()=>{for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).value='';render()};
+ window.addEventListener('beforeunload',e=>{if(changes.size){e.preventDefault();e.returnValue=''}});
+ if(!admin)run(async()=>accept(await api('')));
+ window.Weekly={accept,dirty(){draft=true;el('weekClose').disabled=true;info('Save the allocation draft before archiving.');},info};
+})();

@@ -19,6 +19,11 @@ class DirectImportTests(unittest.TestCase):
 from io import BytesIO
 import app
 c = app.app.test_client()
+import os,secrets
+from werkzeug.security import generate_password_hash
+pw=secrets.token_urlsafe(24)
+os.environ['SCM_ADMIN_HASH']=generate_password_hash(pw)
+assert c.post('/access/enter',json={'role':'admin','password':pw}).status_code==200
 for path in ('/', '/aging/'):
     r = c.get(path)
     assert r.status_code == 200, (path, r.status_code)

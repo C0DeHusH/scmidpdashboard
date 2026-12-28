@@ -499,6 +499,11 @@
   ],
   "branches": [
     {
+      "branch": "GENSAN MUTI WAREHOUSE",
+      "area": "",
+      "active": true
+    },
+    {
       "branch": "MUTI OZAMIZ",
       "area": "",
       "active": true

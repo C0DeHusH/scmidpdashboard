@@ -1,0 +1,42 @@
+/* Allocation and weekly distribution */
+#allocationTab,#tableView{--sea:#08786f;--sea-bg:#e3f5f1;--sky:#2156a7;--sky-bg:#e9f1ff;--amber:#955110;--amber-bg:#fff3db;--line:#d8e2ef;--tint:#f5f8fc}
+html[data-theme=dark] :is(#allocationTab,#tableView){--sea:#6ee7cf;--sea-bg:#103735;--sky:#9bc7ff;--sky-bg:#142f55;--amber:#ffd27b;--amber-bg:#442e15;--line:#254262;--tint:#0b203a}
+#allocationTab .allocation-workspace{border-color:var(--line);box-shadow:0 5px 22px #102e5010}
+#allocationTab .allocation-heading h2{letter-spacing:-.025em;font-size:1.18rem}
+#allocationTab .allocation-cards{gap:0;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--surface)}
+#allocationTab .allocation-card{border:0;border-right:1px solid var(--line);border-radius:0;position:relative;padding:14px 16px;min-width:0}
+#allocationTab .allocation-card:last-child{border:0}
+#allocationTab .allocation-card strong{font-size:clamp(1.25rem,1.85vw,1.7rem);letter-spacing:-.035em}
+#allocationTab #weekCards .allocation-card:nth-child(4) strong{color:var(--sea)}
+#allocationTab #weekCards .allocation-card:nth-child(5) strong{color:var(--amber)}
+#allocationTab #weekCards .allocation-card:last-child{background:#123566}
+#allocationTab #weekCards .allocation-card:last-child :is(span,strong){color:white!important}
+#sourceSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px 24px;margin:14px 0}
+#sourceSummary:empty,#tableView #sourceSummary{display:none}
+.source-progress>div{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px}
+.source-progress b{font-size:11px;letter-spacing:.045em;color:var(--sky)}
+.source-progress span{color:var(--muted);font-variant-numeric:tabular-nums}
+.source-progress progress{display:block;margin-top:6px;height:7px;border:none;border-radius:8px;width:100%;overflow:hidden;appearance:none;background:var(--line);accent-color:#0a9486}
+.source-progress progress::-webkit-progress-bar{background:var(--line)}
+.source-progress progress::-webkit-progress-value{border-radius:8px;background:#0a9486}
+.source-progress progress::-moz-progress-bar{background:#0a9486}
+#allocationTab .week-tools,#allocationTab .allocation-filters{padding:12px 14px;background:var(--tint);border-radius:12px;border:1px solid var(--line)}
+#allocationTab .week-tools label{font-weight:650;font-size:11px}
+#allocationTab .allocation-actions button,#allocationTab .allocation-actions a,#allocationTab .allocation-import-label{font-size:12px;padding:9px 12px}
+#allocationTab #weekClose{margin-left:auto;color:var(--amber)!important;background:var(--amber-bg)!important;border-color:transparent}
+#allocationTab .allocation-message{margin:10px 0 7px}
+#allocationTab .allocation-table-scroll{max-height:65vh}
+:is(#tableView,#allocationTab) .allocation-table td{font-size:12px;padding:9px 10px;border-color:var(--line)}
+:is(#tableView,#allocationTab) .allocation-table tbody tr:hover{background:var(--sky-bg)}
+:is(#tableView,#allocationTab) #worksheetPanel th,:is(#tableView,#allocationTab) #weeklyPanel th{background:#102e56!important;color:#f6f9ff!important;font-weight:700;letter-spacing:.025em}
+:is(#tableView,#allocationTab) #worksheetPanel th:nth-child(9),:is(#tableView,#allocationTab) #weeklyPanel th:nth-child(9){background:#07665f!important;color:white!important}
+:is(#tableView,#allocationTab) #worksheetPanel tr[data-allocated=true] td:nth-child(9){background:transparent}
+:is(#tableView,#allocationTab) .allocation-table .source-choice{min-width:156px;width:100%;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;min-height:38px;padding:8px 9px}
+:is(#tableView,#allocationTab) .source-choice:has(option:checked:not([value=""])){background:var(--sea-bg)!important;color:var(--sea)!important}
+:is(#tableView,#allocationTab) .source-choice:has(option[value=GENSAN]:checked){background:var(--sky-bg)!important;color:var(--sky)!important}
+:is(#tableView,#allocationTab) .warehouse-tag{display:inline-block;font-size:11px;font-weight:750;border-radius:6px;letter-spacing:.025em;padding:6px 9px;color:var(--sea);background:var(--sea-bg)}
+:is(#tableView,#allocationTab) .warehouse-tag[data-location=GENSAN]{color:var(--sky);background:var(--sky-bg)}
+:is(#tableView,#allocationTab) .warehouse-tag[data-location=""]{color:var(--amber);background:var(--amber-bg)}
+:is(#tableView,#allocationTab) .allocation-table select:focus-visible{outline:2px solid #3988df;outline-offset:2px}
+@media(max-width:1200px){#allocationTab #weekCards{grid-template-columns:repeat(3,minmax(0,1fr))}#allocationTab .allocation-card{border-bottom:1px solid var(--line)}}
+@media(max-width:650px){#allocationTab #weekCards{grid-template-columns:repeat(2,minmax(0,1fr))}#allocationTab #weekClose{margin-left:0}#allocationTab .allocation-card{padding:10px}#allocationTab .week-tools{padding:10px}}

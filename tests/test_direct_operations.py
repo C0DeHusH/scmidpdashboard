@@ -29,7 +29,7 @@ class DirectOperationsTests(unittest.TestCase):
         env = Environment(loader=FileSystemLoader(str(ROOT / 'templates')))
         env.globals.update(url_for=lambda *a, **kw: '/static/'+kw.get('filename',''), get_flashed_messages=lambda **kw: [])
         for name in ('index.html','aging/base.html'):
-            page = env.get_template(name).render()
+            page = env.get_template(name).render(scm_role='admin',scm_user='admin')
             self.assertIn('id="pptBtn"', page)
             self.assertIn('data-open-unified-import', page)
             self.assertIn('id="clearAllDataBtn"', page)
@@ -54,6 +54,11 @@ import app
 from io import BytesIO
 from openpyxl import load_workbook
 c=app.app.test_client()
+import os,secrets
+from werkzeug.security import generate_password_hash
+pw=secrets.token_urlsafe(24)
+os.environ['SCM_ADMIN_HASH']=generate_password_hash(pw)
+assert c.post('/access/enter',json={'role':'admin','password':pw}).status_code==200
 assert c.get('/api/session').status_code==404
 page=c.get('/?tab=management')
 assert page.status_code==200

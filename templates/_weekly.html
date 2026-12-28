@@ -1,0 +1,27 @@
+<section id="weeklyPanel" class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
+ <div class="allocation-heading"><div><h2 id="weekTitle">Weekly allocation</h2><p id="weekHelp"></p></div>
+ <label class="allocation-week">Allocation period<select id="weekSelect"><option value="">Current Allocations</option></select></label></div>
+ <div class="allocation-cards" id="weekCards"></div>
+ <div id="sourceSummary" aria-label="Allocated units by warehouse"></div>
+ <div class="week-tools">
+  <label>Area<select id="weekArea"></select></label>
+  <label>Branch<select id="weekBranch"></select></label>
+  <label>Delivery status<select id="weekStatus"><option value="">All statuses</option><option>Pending</option><option>Partial</option><option>Delivered</option><option value="open">All outstanding</option></select></label>
+  <label>Source Location<select id="weekSource"></select></label><label>Search<input type="search" id="weekSearch" placeholder="Model, branch or STS"></label>
+ </div>
+ <div class="allocation-actions">
+  <button type="button" id="weeklyMax" class="expandTable">Maximize table</button>
+  {% if scm_role == 'admin' %}<a class="admin-only"  href="/api/allocation/workbook">Download weekly sheets</a>{% endif %}
+  <button type="button" id="weekInitial" hidden>Load existing distribution sheet</button>
+  <input type="file" hidden id="weekFile" accept=".xlsx">
+  <button type="button" id="weekRefresh">Refresh</button>
+  <button type="button" id="weekReset">Reset filters</button>
+  <button type="button" id="weekDelivery" class="allocation-primary" hidden>Save delivery updates</button>
+  <button type="button" id="weekClose" hidden>Close week &amp; carry forward pending units</button>
+  <button type="button" id="weekPlan" hidden>Edit allocations</button>
+ </div>
+ <div id="weekMessage" class="allocation-message" role="status"></div>
+ <div class="allocation-table-scroll"><table class="allocation-table">
+ <thead><tr><th>Model</th><th>Class</th><th>Inv. Qty Total</th><th>DoI (Branch)</th><th>Stock Status (Branch)</th><th>Qty Transfer</th><th>Actual Transfer</th><th>Remaining Transfer</th><th>From (Source Location)</th><th>To (Destination Location)</th><th>Area</th><th>Remarks</th><th>STS No.</th><th>Allocation Date</th><th>Delivery Date</th><th>Lead Time (days)</th><th>Status</th><th>Branch Comment</th><th>Delivery Note / Log</th></tr></thead>
+ <tbody id="weekBody"></tbody></table></div>
+</section>

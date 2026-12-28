@@ -1,0 +1,67 @@
+<main id="allocationTab" class="mt-4 hidden space-y-5">
+  {% include '_weekly.html' %}
+  <div id="allocationPlanner" class="space-y-5" hidden>
+  <section class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
+    <div class="allocation-heading">
+      <div><h2>Edit weekly allocations</h2><p>Enter total quantities including carried units. Save before archiving.</p></div>
+      <label class="allocation-week">Week starting <input id="allocationWeek" type="date"></label>
+    </div>
+    <div class="allocation-actions planner-toolbar">
+      <button type="button" id="allocationSave" class="allocation-primary">Save Plan</button>
+      <button type="button" id="allocationExport">Download draft</button>
+      <a href="/api/allocation/template">Download Template</a>
+      <label class="allocation-week">Import mode<select id="allocationImportMode"><option value="add">Add new units to draft</option><option value="replace">Replace with full totals</option></select></label>
+      <input id="allocationFile" type="file" accept=".xlsx,.xlsm,.csv" class="allocation-file">
+      <label class="allocation-import-label" for="allocationFile">Import Allocation</label>
+      <button type="button" id="allocationReload">Reload Saved Plan</button>
+    </div>
+    <div id="allocationMessage" role="status" aria-live="polite" class="allocation-message">Opening this tab loads your saved plan.</div>
+    <div id="allocationCards" class="allocation-cards" aria-live="polite"></div>
+    <div class="allocation-note">Planning only · Suggested Transfer is imported from the SCM workbook. Verify physical warehouse availability before executing transfers. No inventory or STS is posted.</div>
+  </section>
+
+  <section id="worksheetPanel" class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
+    <div class="allocation-heading">
+      <div><h2>Allocation Worksheet</h2><p>Choose a source warehouse, enter quantities, then save the plan.</p></div>
+    </div>
+    <div class="allocation-filters">
+      <label>Area<select id="allocationArea"><option value="">All Areas</option></select></label>
+      <label>Branch<select id="allocationBranch"><option value="">All Branches</option></select></label>
+      <label>Brand<select id="allocationBrand"><option value="">All Brands</option></select></label>
+      <label>Class<select id="allocationClass"><option value="">All Classes</option><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option></select></label>
+      <label>Stock status<select id="allocationStatus"><option value="">All Statuses</option></select></label>
+      <label>View<select id="allocationView"><option value="suggested">Suggested or allocated</option><option value="allocated">Allocated only</option><option value="unmatched">Unmatched allocations</option><option value="all">All branch models</option></select></label>
+      <label class="allocation-search">Search model / branch<input id="allocationSearch" type="search" placeholder="Type a model or branch name"></label>
+    </div>
+    <div class="allocation-actions allocation-filter-actions">
+      <button type="button" id="worksheetMax" class="expandTable">Maximize table</button>
+      <button id="allocationReset" type="button">Reset Filters</button>
+      <button id="allocationUseSuggested" type="button">Use Suggested Qty for Filtered Rows</button>
+      <span id="allocationScope" aria-live="polite"></span>
+    </div>
+    <div class="allocation-table-scroll">
+      <table class="allocation-table">
+        <thead><tr><th>Area / Branch</th><th>Brand / Model</th><th>Class</th><th>Stock Status</th><th>3 Mo. Sales</th><th>Branch Inv.</th><th>Current DoI</th><th>Suggested Qty</th><th>Source Location</th><th>Allocation date</th><th>Allocation Qty</th><th>Projected DoI</th><th>Remarks</th><th class="line-tools">Actions</th></tr></thead>
+        <tbody id="allocationRows"><tr><td colspan="14">Loading allocation data…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="allocation-pagination"><button id="allocationPrev" type="button">Previous</button><span id="allocationPage" aria-live="polite"></span><button id="allocationNext" type="button">Next</button></div>
+  </section>
+  </div>
+</main>
+
+<dialog id="lineEditor" class="staff-dialog" aria-labelledby="lineTitle">
+ <form id="lineForm">
+  <header><small>WEEKLY ALLOCATION</small><h2 id="lineTitle">Edit allocation</h2><p id="lineIdentity"></p></header>
+  <div class="staff-fields">
+   <div id="lineInputs">
+    <label>Source Location<select id="lineSource"></select></label>
+    <div class="line-pair"><label>Allocation Date<input type="date" id="lineDate"></label>
+    <label>Allocation Qty<input type="number" id="lineQty" min="1" max="1000000" step="1" required></label></div>
+    <label>Remarks<textarea rows="2" maxlength="1000" id="lineRemarks"></textarea></label>
+   </div>
+   <p id="lineInfo"></p><p role="alert" id="lineError"></p>
+   <footer><button type="button" id="lineCancel">Cancel</button><button type="submit" id="lineAccept">Accept changes</button></footer>
+  </div>
+ </form>
+</dialog>

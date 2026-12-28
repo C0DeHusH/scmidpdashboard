@@ -1,219 +1,73 @@
-# SCM IDP Control Tower v2.49.8 — Direct Access
+# SCM IDP Control Tower v2.55.1
 
-- All application-level login, logout, guest/admin roles, session cookies, credential prompts and access badges are removed. Open the dashboard directly. Old operational `/admin/` URLs are compatibility aliases only, not protected routes; `/login`, `/logout` and `/api/session` no longer exist.
-- Data Import, Management planning, Branch Request, deck exports, Motorcycle Aging, and Clear Data are directly available. Clear Data requires typing `CLEAR DATA`. Delivery Plan remains retired.
-- **Private-network use only:** anyone who can reach the service can view, modify, import, export and delete shared data. Typed confirmation and cross-site browser checks prevent accidental or some cross-origin submissions; they are not access control. Use localhost, an internal network with firewall restrictions, or a private VPN. Do not expose this build on a public URL.
-- Windows setup no longer prompts for credentials. Existing `.env` files and saved data are preserved. Application password and signing-key environment variables are ignored; storage provider credentials are still required if using persistent cloud storage.
-- Initial load no longer fetches hidden Management/Simulator data. Those modules load on first opening and retain state; management loading clears on failure. Card animation layout work is batched. The previous DOI fixes are retained, including full ADS precision, 90-day sales fallback, and N/A for zero sales.
-- Use `/health` to confirm version `2.49.8` after deploying. See `AUDIT_v2.49.8.md` for validation results and limitations.
+## Workspace access
 
-## Historical feature notes (v2.49.4 and earlier)
+Sign in as Admin and choose User Access → Workspace visibility. Set Show or Hide for each Guest and Warehouse tab and select Save workspace access. These settings apply to everyone in each role. Guest includes anyone who can open the site without signing in. Initially both roles see only Allocation. Admin always sees every tab. A role with all tabs hidden can still sign in. Changes take effect on the next request. Refresh open pages to update the sidebar.
 
-# Version 2.49.4 — Management model multi-select
+Showing a workspace grants viewing and filtering. Only Warehouse can record deliveries, and only while Allocation is enabled. Only Admin can edit plans, manage users or export reports. Current Allocations shows the open week. Allocation History contains closed weeks.
 
-Search and select multiple model names, remove selected chips individually, or clear/reset filters. Model selections are combined with OR; Brand, Class and Stock Status remain independent AND filters. Excel and print output retain the selected scope.
+Open Columns above either table. Check a field to show it or clear it to hide it. Select all controls the entire list. Each table remembers its own choices in this browser. Hidden fields keep their values and remain in exports. Missing required delivery fields reappear when you try to save.
 
-# Version 2.49.3 — Management search and field alignment
+## Revising active allocations
 
-- Management Model uses one editable searchable dropdown with clearly separated brand, class, 3-month sales and two-decimal ADS metadata. Keyboard highlight persists across unchanged asynchronous results.
-- Responsive aligned filter grid, minimum-width scrollable desktop table, matching mobile card fields and consistent remarks/total ordering with Excel.
-- Desktop and mobile planning inputs stay synchronized; export is disabled while filters load to avoid stale rows. Existing import fields, calculations and saved data are preserved.
+Admin can use Edit next to a model in the active week or in the worksheet, including in maximized view. Partial and delivered lines retain all Warehouse activity. Enter a positive total at least equal to the units already delivered. Increasing a completed allocation reopens its balance. A reduced carryover counts only the retained units as carried in. The original carryover and prior archive are preserved. Warehouse updates are merged on save. A competing plan edit or week change requires a reload.
 
-# Version 2.49.2 — Class, average daily sales and single searchable Model field
+## Delivery dates and line actions
 
-- Management Order Plan includes dedicated Class and Avg. Daily Sale (Qty) columns, including each brand worksheet.
-- Branch Request Simulator displays average daily sales in the model snapshot and request preview and Excel export. ADS is displayed to two decimals without rounding the source values used for calculations.
-- Both Model selectors now combine text search and dropdown selection in one keyboard-accessible field.
+Warehouse must enter a nonblank STS No. and a valid Delivery Date on each changed line, including note-only changes. Saving a batch with a missing STS No. or date focuses the first incomplete field and leaves all changes unsaved. Previously saved and archived records remain unchanged.
 
-# Version 2.49.1 — Management Order Plan sales column
+In Edit allocations, use Add or Edit in the Actions column to change a single line. Accept changes saves that allocation immediately. Cancel discards changes made inside the dialog. Save Plan still commits the entire draft. Delete asks for confirmation. A deleted allocation may still appear as an unallocated catalog suggestion. Carried lines and lines with delivery activity are protected from deletion. Archived weeks remain read-only.
 
-- Added a dedicated read-only `3Mo Sales Qty Total` column after Model in the Management Order Plan, using the exact imported sales field. Every brand worksheet in the Excel export includes the same numeric column. Unknown quantities remain blank in Excel and display a dash on screen. Print layout, totals and column references are aligned with the new column.
+The expanded sidebar shows the account name, role and labeled actions. The collapsed sidebar shows an avatar and icon buttons with tooltips. Select Sign in, enter the username and password and use Show or Hide as needed. Admin can manage user access in either sidebar view.
 
-# Version 2.49.0 — Dashboard improvements
+## Source locations
 
-- Retired the Delivery Plan workspace and navigation (including Motorcycle Aging navigation). Legacy delivery endpoints are disabled; existing delivery files are retained for archival purposes. The existing Clear All User Data action still clears archived delivery data as explicitly described in its confirmation dialog.
-- Branch Request Simulator: type to narrow the native model dropdown, select a model, and view the imported Class and 3 Months Sales (Qty). The preview and Excel download include the same sales quantity. Export resolves the selected model and brand against the active workbook.
-- Area Performance: click an area ranking row to see every branch, its A/B/C stock-out percentages and underlying model records. Filter by branch, class, stock-out status, or model/brand text. Counts use the same recorded-stock-status denominator as the original area ranking.
-- Management Order Plan: search by model or choose the native dropdown; each option displays model, brand, class, and 3-month sales quantity. The order table and mobile cards show the same sales reference.
-- Sales quantity is imported directly from `3Mo Sales Qty Total` in the Raw (branch requests) or Reorder/Management (order planning) sheet. Missing values remain blank/unknown, not estimated from ADS. Existing input workbook format and saved planning data are retained.
-- Validation: 37 core smoke tests passed, Python compilation and JavaScript syntax checks passed. Browser navigation was blocked by the execution environment, so full browser integration and live deployment still require a local check.
+Select a warehouse in Edit allocations or in column H of Download Template. Allocation Date stays in G. The built-in choices are GREATWALL and GENSAN. Blank sources appear as Unassigned. For additional warehouses, set SCM_EXTRA_SOURCES to comma-separated names in the server .env, restart the service and download a fresh template. Existing historical names remain visible. The standard planning template accepts a separate line for each source supplying a branch and model. The weekly dashboard shows delivered and allocated units for each source in the current filter selection. Weekly exports retain the recorded names.
 
-# SCM Inventory & Distribution Planning Control Tower — v2.48.6
+## Maximized tables and allocation dates
 
+Choose Maximize table on the weekly monitoring grid or Admin worksheet. Show filters reveals the filters in the expanded view. Restore table or Escape returns to the same table. Scroll horizontally for additional columns. The first column and headings stay visible.
 
+Download Template includes Allocation Date in column G. Use an Excel date, YYYY-MM-DD or MM/DD/YYYY. Older files without this column still work. A draft export includes the original date. Pending quantities retain their original date in the next week. For incremental imports, a different date on an already dated branch/model allocation creates a separate line.
 
+## Upgrade and sign in
 
-## v2.48.6 Request + Management Filter Refinement
+Back up the operational uploads folder and .env. Extract this release into a new folder. When upgrading, copy the previous operational uploads directory and .env into the new installation, replacing the bundled example state. If SCM_DATA_DIR already points to an external persistent directory, keep that setting. Only run one version against that directory at a time.
 
-- Branch Request Status Report Excel now shows **Report Generated** as date only and no longer includes Reviewed / Approved signature fields.
-- Management Order Plan Brand filtering now limits the searchable Model list to models under the selected Brand.
-- Request Builder now includes Brand filtering and a type-to-search Model field.
-- Removed the Management **Print Plan** and Branch Request **Print Request** buttons; Excel download remains available.
+On Windows, run run_windows.bat. Initial setup prompts the server operator for distinct Admin and Warehouse passwords (6–256 characters). Typing is hidden. The dashboard opens in Guest mode. Select Sign in in the sidebar to use staff controls. Sign out on shared computers. For a password reset, stop the app, run .venv\\Scripts\\python.exe configure_roles.py from the project folder and restart.
 
-## v2.48.4 Aging Export Source-Format Fix
+On other systems install requirements.txt, run python configure_roles.py and then python app.py. Keep .scm_roles.json private. No preset staff passwords are shipped. Staff sessions expire after eight hours or a process restart. The initial account names are admin and warehouse. Existing v2.55.1 passwords continue to work. Choose Sign in and enter the username and password.
 
-- Aging export controls are centralized in a dedicated Data Export strip; Live Filters and Unit-Level Traceability no longer contain duplicate Excel/CSV buttons.
-- Unit Trace Excel export now captures the live Area, Branch, Model / Standard Description, unit aging band, unit search and sort values at click time.
-- Filtered Excel exports open directly on the Unit Detail sheet and include Description, Color, Barcode and an Aging Action field.
-- The full Export Aging Excel workbook keeps all management sheets while exporting the complete filtered Unit Detail dataset (not only the 250 visible rows).
+## Admin user access
 
-## v2.48.2 Print Format Parity
+Choose User Access in the sidebar to create an account, assign Guest, Warehouse or Admin, disable or reactivate a user, or set a new password. Leave the password blank when updating access only. A different administrator must change your own role or disable your account. Updated accounts are signed out of other sessions. Disabling an account still allows public Guest viewing. New Warehouse entries include the username in the delivery log.
 
-Branch Request and Management Order Plan direct-print reports now mirror the Excel report geometry and styling. Branch Request print uses date-only report metadata and excludes the removed signature block. Management print uses the same Brand grouping, columns, totals, and portrait fit-to-width layout as the Excel workbook.
+Back up .scm_workspaces.json, .scm_users.json and .scm_roles.json in the data directory. Only the server operator should have file access. Running configure_roles.py resets the two original accounts and preserves other named users. Environment-provided passwords are managed on the server.
 
-## v2.48.2 Direct Print + Branch Output Selection
+## Distribution monitoring and weekly sheets
 
-Branch Request Simulator and Management Order Plan now provide both **Download Excel** and **Direct Print**. Direct Print is generated from the same server-validated business rows used by the Excel exporter, but returns a print-ready HTML document instead of creating or downloading a workbook. Branch Request queues can contain multiple branches; the user selects the exact Output Branch before Download or Print. The printed Branch Request intentionally omits Prepared / Reviewed By, Approved By, signature Date, storage notices, and request-line counters.
+The monitoring grid follows the supplied distribution layout from Model through Branch Comment. Use horizontal scrolling for all 18 fields plus the delivery log. The model stays visible. The weekly view shows Monday through Saturday. The following week starts seven calendar days later. Lead time uses the difference between delivery and allocation dates in calendar days. Missing dates leave lead time blank. Reversed dates display Check dates.
 
-## v2.47.6 Component-Level Filter Refresh
+For an empty system only, Admin can choose Load existing distribution sheet. This imports the active worksheet directly into saved records, including existing actual transfers and STS details. A name such as DISTRIBUTION 01-05 TO 10 2026 sets the starting Monday. A sheet with an unrecognized date label defaults to the active week. Review the file before confirming. The example workbook is not preloaded.
 
-Filtering is now a non-navigation interaction across the control tower. The main SCM dashboard already updated its Area, Branch, Status, Management, Reorder, Simulator and Delivery sections in place; v2.47.6 brings Motorcycle Aging to the same standard. Global Aging filters refresh only the affected Aging summary/cards/charts/tables, while Unit-Level Traceability refreshes only its own card and table. Requests are cancellable, stale responses cannot overwrite newer filter choices, URL state is updated with `history.replaceState`, and scroll/focus are preserved.
+For ongoing weeks use Edit allocations and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, Add appends separate new rows, including repeated models and destinations. Import only incremental lines. Actual delivery fields are reserved for Warehouse after setup. Enter source and allocation date in the planning worksheet. Warehouse can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
 
-## v2.47.5 Light-Mode Visibility + Trend Legend + Unit Filter Position
+Download weekly sheets exports all archived weeks and the saved active week in one Excel file. Admin closes each week manually. Only pending quantities roll forward, with original source and allocation date. STS and delivery dates remain with the closed week. The new sheet has the same columns. Download draft provides the simpler planning report.
 
-- Fixed Aging KPI card values and helper text that could disappear or become too faint in Light mode.
-- Replaced the Chart.js KPI legend with a high-contrast dashboard legend that stays readable in both themes.
-- Trend Direction now uses clear directional icons: ↗ upward, ↘ downward, → flat; Actual remains a solid blue line and Trend remains dashed.
-- Unit-Level Traceability remembers the filter control's viewport position before a server-side filter refresh and restores it after the page reloads, so the user stays in the same working section instead of jumping upward.
-- No inventory, KPI, Aging, Management, Branch Request or Delivery business rules were changed.
+## Weekly workflow
 
-## v2.47.4 Theme Readability + Current YTD Date
+1. Guest can view and filter the current and historical allocations. Guests cannot save, upload, clear or download system exports.
+2. Admin opens Allocation, selects a Monday when starting a new plan, enters total units and saves. Admin also handles dashboard imports, exports and management edits. Existing dated plans retain their start day. Undated plans default to the current Monday. Legacy quantities start as pending because the earlier version had no delivery records.
+3. Add new units to draft adds each imported quantity to the corresponding existing line. Use this option for incremental quantities only. Replace with full totals expects the complete plan including carried and delivered lines. Check the draft before saving. Reimporting an incremental file adds its units again.
+4. Warehouse enters the cumulative number delivered this week for each line and selects Save delivery updates. For eight allocated and three delivered, enter 3. After two additional deliveries, enter 5. The system calculates Pending, Partial or Delivered. Explain decreases in the delivery note. The dashboard shows saved figures until the updates are committed.
+5. Admin confirms all delivery updates are saved, refreshes the plan, then selects Close week & carry forward pending units. This action closes the entire week including filtered-out rows. Closing is manual and irreversible in the dashboard. It creates the following seven-day period and carries only remaining units. A line with 8 allocated and 3 delivered carries 5 units and begins with 0 delivered. Adding 2 new units gives a total of 7. Completed lines remain in history.
+6. Use Allocation period to select an archived snapshot. Filter by branch, area, status or search. Fulfillment equals delivered divided by total allocated in the filtered view. The worksheet Excel download represents planned quantities. Use the weekly screen for delivery history.
+7. Refresh before editing when other staff have made updates. Conflicting saves are rejected. Record any unsaved changes before reloading. This tool does not post stock movements to Odoo.
 
-- Strengthens text, table, modal, control, badge, sidebar and chart contrast in both Light and Dark themes.
-- YTD charts keep prior periods as month-only labels while the newest imported point shows the actual day (for example `Sep 21`).
-- Each YTD chart now displays `Latest data · September 21, 2026` using the exact newest imported period.
-- The latest-point tooltip also shows the complete date.
+## Data and hosting
 
-## v2.47.3 Aging Export Data Reliability Fix
+Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Admin Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives and role credentials survive. Ordinary workbook refreshes preserve the weekly plan.
 
-- Fixed a stale Area/Branch filter bug that could make **Area Intelligence**, **Model Intelligence**, and **Unit Detail** export with no rows even while the Aging dashboard visibly contained data.
-- Dashboard, CSV, and Excel export now use one canonical filter-normalization path.
-- Export links are generated from the **validated active filter scope**, never from raw browser query parameters.
-- If an Area changes and an old Branch no longer belongs to it, the Branch is safely reset to **All Branches** before export.
-- Invalid stale Area/Brand values are also normalized against the current Aging dataset.
-- The Excel report now records **Dashboard Rows** and any automatic **Scope Repair** in Executive Summary → Applied Filters.
-- Empty export sections now show a clear diagnostic message instead of appearing silently blank.
+Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.55.1.
 
-
-## v2.47.2 Motorcycle Aging Per-Area Intelligence + Export
-
-The Motorcycle Aging workspace now uses an explicit risk-first workflow. Model-Level Intelligence defaults to **91+ Units · Highest → Lowest**, provides a visible Highest/Lowest direction control, sort-by selector, model search, quick views for Risk First / Capital Risk / Oldest First, live row ranking, exposure badges, and a compact percentage meter. Area and Branch rankings show their rank order clearly, while the unit table includes an age-band legend without adding back redundant Age Group/Age Detail columns.
-
-
-### What changed in v2.47.2
-- Added a dedicated **Area Intelligence** worksheet to the Aging Excel report.
-- Per Area reporting now includes Units, Inventory Value, Average Age, 91+ Units, 91+ %, Aged Value, 180+ Units, 366+ Units, Oldest Unit, Branch Count and Exposure level.
-- Area report is sorted Highest → Lowest by aging exposure and remains responsive to the active Aging filters.
-- Unit Detail still carries the Area on every motorcycle row for traceability.
-
-## Runtime foundation: Universal Import + Dynamic KPI Periods
-
-v2.46.9 restores deployment-independent Unified Data Refresh behavior. A missing Vercel Blob store is no longer a normal import/save failure: Local and Render use writable filesystem state, while Vercel can operate with `/tmp` runtime fallback. Private Vercel Blob remains optional for durability across cold starts and redeployments.
-
-The KPI engine is now period-column dynamic. Add the next YTD or Weekly period to the right of the existing periods and the dashboard will capture it automatically when the date/value cells are valid. Excel serial dates and common text/formula dates are supported. The supplied `MC Dashbord IMPORT(6).xlsx` is bundled as the baseline for this release.
-
-
-### What changed in v2.47.1
-- Added Unit-Level Traceability filters: exact-unit search, aging-band filter, and operational sort options.
-- Added a professional multi-sheet Aging Excel export (Executive Summary, Model Intelligence, Unit Detail, Data Dictionary).
-- Added a global Light/Dark contrast guard so text, controls, semantic colors, tables, charts, and Brilliant4 logos remain readable in either theme.
-- Preserved v2.46.9 universal import behavior and dynamic YTD/Weekly KPI columns.
-
-See `RELEASE_NOTES_v2.47.1.md` for this release and `VERCEL_DEPLOYMENT.md` for deployment guidance.
-
-A unified local Flask control tower for:
-
-- Executive SCM KPI monitoring
-- Management Order Planning
-- Branch Request simulation
-- Weekly Delivery Planning and truck capacity control
-- Motorcycle Aging Decision Intelligence
-
-## v2.46 unified source architecture
-
-```text
-One Consolidated Excel Workbook
-  ├─ Raw
-  ├─ KPI_YTD_Input
-  ├─ KPI_WEEKLY_Input
-  ├─ Reorder / Management
-  └─ Aging
-          ↓
-Waitress / Flask Control Tower
-  ├─ Executive Dashboard
-  ├─ Management Order Plan
-  ├─ Branch Request Simulator
-  ├─ Delivery Plan
-  └─ Motorcycle Aging
-```
-
-There is **no Supabase requirement** and **no separate Aging import**.
-
-### Local state
-
-- Unified saved import: `uploads/active_import.xlsx`
-- Management edits: `uploads/management_allocations.json`
-- Delivery state: `uploads/delivery/`
-- Motorcycle Aging runtime database: `uploads/aging/aging.db`
-- Global cleared/no-data marker: `uploads/.scm_no_data`
-- Generated exports are built on demand and downloaded; they are not archived by the app.
-
-## Historical v2.46.7 Vercel import + persistence
-
-Vercel deployments always use the system temporary area for workbook/SQLite processing, regardless of any stale `SCM_DATA_DIR` value left in project settings. Durable state remains in **Private Vercel Blob**. v2.46.7 supports both the current per-request Vercel OIDC model (`x-vercel-oidc-token` + `BLOB_STORE_ID`) and older `BLOB_READ_WRITE_TOKEN` connections. OIDC-only stores hydrate lazily on the first request, then the Unified Import verifies Blob write/read access before touching the active dashboard state.
-
-See `VERCEL_DEPLOYMENT.md` before redeploying to Vercel.
-
-## v2.45 highlights
-
-- One **Data Import** dialog refreshes SCM + Reorder/Management + Motorcycle Aging together.
-- Aging Area is automatically mapped from the Raw Branch/Area master when the Aging sheet does not contain Area.
-- `M1`, `M2`, and `MUTI` Aging branch aliases are standardized to the Raw master.
-- The supplied consolidated workbook is the shipped baseline and the Aging seed was regenerated from it.
-- The old Aging-only import screen/reference workbook were removed.
-- Import commit is rollback-protected: a failed module does not intentionally leave SCM and Aging on different sources.
-- Navigation remains visually continuous when moving into Motorcycle Aging.
-- New professional motion system: smooth workspace entry, sidebar feedback, modal transitions, loading progress, and restrained chart animation.
-- Reduced-motion accessibility remains supported.
-
-## Windows quick start
-
-```cmd
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-powershell -ExecutionPolicy Bypass -File .\setup_windows.ps1
-run_windows.bat
-```
-
-Run `run_windows.bat` to install missing dependencies and start the local application.
-
-
-## v2.45 update
-
-Sidebar actions are consolidated under **Data Operations**. The PowerPoint export now includes a report-ready flow with KPI trends, Area/Branch Class A-B-C Stock-Out summaries, Branch model action pages, Management Order intelligence and Aging Unit slides.
-
-## GitHub + Render deployment
-
-This repository includes a production `render.yaml` configured for Gunicorn, `/health`, and a persistent local-data disk. Keep the service on a private network. Because this no-Supabase edition stores runtime state locally, a Render persistent disk is required for durable imports and Aging/Delivery/Management state.
-
-
-## v2.46.0 navigation reliability
-Data Operations is now an in-sidebar accordion. Hover on desktop or tap/click on touch/keyboard expands Data Import, Export Deck, and Clear Data inside the sidebar. It never floats over workspace content. The Windows launcher also auto-installs missing Python dependencies.
-
-## v2.46.0 verification
-
-Run the core smoke suite after installing requirements after code changes:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-For the detailed findings and intentionally deferred refactors, see `CODE_AUDIT_v2.46.0.md`.
-## v2.46.3 Unified Data Refresh recovery
-
-The consolidated workbook import now uses a staged transaction: workbook signature check → SCM/KPI/Management preflight → Aging preflight → full in-memory dashboard parse → rollback snapshot → Aging refresh → atomic workbook commit → publish. Core data is not replaced until validation and parsing complete. Unexpected server errors are returned as JSON with an import reference and are written to `uploads/logs/unified_import_errors.log` for local diagnostics. Worksheet names tolerate spaces/underscores/hyphens and Raw/Aging header rows can appear within the first eight rows.
-
-See `RELEASE_NOTES_v2.46.3.md` for details.
-
+The AUDIT files describe older releases. Run python -m unittest discover -s tests to verify the current version.

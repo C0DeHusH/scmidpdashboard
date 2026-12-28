@@ -1,0 +1,52 @@
+{
+  "week_start": "2027-01-04",
+  "rows": [
+    {
+      "key": "[\"MUTI STO. TOMAS\",\"CLICK125 FI\",\"HONDA\"]",
+      "branch": "MUTI STO. TOMAS",
+      "brand": "HONDA",
+      "model": "CLICK125 FI",
+      "class": "A",
+      "remarks": "",
+      "source": "GENSAN",
+      "allocation_date": "2026-12-28",
+      "quantity": 25,
+      "carried": 25,
+      "delivered": 0
+    }
+  ],
+  "history": [
+    {
+      "week_start": "2026-12-28",
+      "rows": [
+        {
+          "key": "[\"MUTI STO. TOMAS\",\"CLICK125 FI\",\"HONDA\"]",
+          "branch": "MUTI STO. TOMAS",
+          "model": "CLICK125 FI",
+          "brand": "HONDA",
+          "area": "AREA VII",
+          "class": "A",
+          "rank": 1,
+          "stock_status": "Stockout",
+          "inventory": 0.0,
+          "suggested_transfer": 12.0,
+          "doi": 0,
+          "ads": 0.3888888888888889,
+          "sales_3m": 35.0,
+          "matched": true,
+          "quantity": 25,
+          "remarks": "",
+          "source": "GENSAN",
+          "allocation_date": "2026-12-28",
+          "carried": 0,
+          "delivered": 0,
+          "pending": 25,
+          "status": "Pending",
+          "projected_doi": 65
+        }
+      ],
+      "closed_at": "2026-12-28T13:53:56.553995+08:00"
+    }
+  ],
+  "saved_at": "2026-12-28T13:53:56.553995+08:00"
+}

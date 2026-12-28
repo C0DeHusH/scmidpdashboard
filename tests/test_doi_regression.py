@@ -76,6 +76,11 @@ import app
 from io import BytesIO
 from openpyxl import load_workbook
 c=app.app.test_client()
+import os,secrets
+from werkzeug.security import generate_password_hash
+pw=secrets.token_urlsafe(24)
+os.environ['SCM_ADMIN_HASH']=generate_password_hash(pw)
+assert c.post('/access/enter',json={'role':'admin','password':pw}).status_code==200
 for path in ('/login','/logout','/api/session'):
     assert c.get(path).status_code==404
 assert app.app.secret_key is None
@@ -85,7 +90,7 @@ for path in ('/', '/aging/'):
     assert not page.headers.get('Set-Cookie')
     assert b'Admin Login' not in page.data
 assert 'role' not in c.get('/api/bootstrap').json
-assert c.get('/health').json['version']=='2.49.8'
+assert c.get('/health').json['version']=='2.55.1'
 assert c.post('/api/clear-data',json={}).status_code==400
 assert c.post('/api/clear-data',json={'confirmation':'CLEAR DATA'},headers={'Sec-Fetch-Site':'cross-site'}).status_code==403
 payload={'branch':'MUTI BATANGAS','items':[{'model':'RAIDER150 FI BLADE','brand':'SUZUKI','requested_qty':1}]}

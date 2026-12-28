@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from flask import Flask, jsonify, render_template, request, send_file
+from dashboard import access, weekly, monitor
+from flask import g, Flask, jsonify, render_template, request, send_file
 from pathlib import Path
 from io import BytesIO
 from datetime import datetime, timezone, timedelta
@@ -26,12 +27,13 @@ from dashboard.branch_request import finite_number, projected_doi
 from dashboard.xlsx_export import build_branch_request_xlsx, build_delivery_plan_xlsx, build_management_order_xlsx
 from dashboard.ppt_export import build_presentation
 from dashboard.delivery import DeliveryStore, DAYS
+from dashboard import allocation as branch_allocation
 from dashboard.cloud_state import VercelBlobState
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
 DATA_FILE = BASE / "data" / "MC_Dashboard_IMPORT.xlsx"
-APP_VERSION = "2.49.8"
+APP_VERSION = "2.55.1"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -52,6 +54,7 @@ ACTIVE_IMPORT = UPLOAD_DIR / "active_import.xlsx"
 EMPTY_STATE_MARKER = STATE_ROOT / ".scm_no_data"
 MANAGEMENT_ALLOCATIONS = STATE_ROOT / "management_allocations.json"
 DELIVERY_STATE_DIR = STATE_ROOT / "delivery"
+ALLOCATION_PLAN = STATE_ROOT / "branch_allocation_plan.json"
 
 cloud_state = VercelBlobState()
 CLOUD_BOOT_ERROR = ""
@@ -64,6 +67,7 @@ try:
         cloud_state.hydrate_core(STATE_ROOT)
         cloud_state.hydrate_named_files(STATE_ROOT, [
             "management_allocations.json",
+            "branch_allocation_plan.json",
             "delivery/delivery_master.json",
             "delivery/delivery_allocations.json",
             "delivery/delivery_schedule.json",
@@ -94,6 +98,8 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 3600
 def _reject_cross_site_mutations():
     if request.method not in {"GET", "HEAD", "OPTIONS"} and request.headers.get("Sec-Fetch-Site", "").lower() in {"cross-site", "same-site"}:
         return jsonify({"error": "Submit this request from the dashboard itself."}), 403
+
+access.install(app, STATE_ROOT)
 
 if CLOUD_BOOT_ERROR:
     app.logger.error("Cloud state hydration failed: %s", CLOUD_BOOT_ERROR)
@@ -140,6 +146,7 @@ _management_allocations_cache = None
 _bootstrap_cache = {}
 _presentation_input_cache = {}
 _management_lock = threading.RLock()
+_allocation_lock = threading.RLock()
 _cache_lock = threading.RLock()
 _import_lock = threading.Lock()
 _cloud_runtime_lock = threading.RLock()
@@ -290,6 +297,7 @@ def _bind_vercel_oidc_and_hydrate_runtime():
             manifest = cloud_state.hydrate_core(STATE_ROOT)
             cloud_state.hydrate_named_files(STATE_ROOT, [
                 "management_allocations.json",
+                "branch_allocation_plan.json",
                 "delivery/delivery_master.json",
                 "delivery/delivery_allocations.json",
                 "delivery/delivery_schedule.json",
@@ -752,6 +760,170 @@ def admin_print_management():
     return response
 
 
+
+def _weekly_response(plan,refs):
+    current=weekly.active(plan,refs,_now_local().date())
+    history=[dict(week_start=h['week_start'],closed_at=h['closed_at']) for h in reversed(plan.get('history',[]))]
+    return {**current,'edit_revision':weekly.edit_revision(current),'revision':branch_allocation.revision(plan),'history':history,
+            'locked':bool(plan.get('week_start') and (plan['rows'] or history))}
+
+
+@app.get('/api/allocation')
+def api_allocation():
+    refs=branch_allocation.catalog(store.raw_records)
+    with _allocation_lock:
+        plan=branch_allocation.load_plan(ALLOCATION_PLAN)
+    archived=request.args.get('archive')
+    if archived:
+        for snapshot in plan.get('history',[]):
+            if snapshot['week_start']==archived:
+                return jsonify(snapshot)
+        return jsonify(error='Archive unavailable.'),404
+    return jsonify(**_weekly_response(plan,refs),source_locations=branch_allocation.source_locations(),catalog=list(refs.values()) if g.scm_role=='admin' and not request.args.get('progress') else [])
+
+
+def _weekly_write(action):
+    error=_persistent_storage_error()
+    if error: return error
+    payload=_json_payload()
+    try:
+        with _allocation_lock:
+            plan=branch_allocation.load_plan(ALLOCATION_PLAN)
+            refs=branch_allocation.catalog(store.raw_records)
+            stamp=_now_local().isoformat()
+            current=weekly.active(plan,refs,_now_local().date())
+            if payload.get('revision')!=branch_allocation.revision(plan):
+                if action!='save' or payload.get('edit_revision')!=weekly.edit_revision(current):
+                    return jsonify(error='The plan changed. Reload the latest saved week before continuing.'),409
+            if action=='save':
+                rows=branch_allocation.normalize_rows(payload.get('rows'),refs)
+                week=branch_allocation.normalize_week(payload.get('week_start')) or current['week_start']
+                sources=branch_allocation.source_locations()
+                existing={r['key']:r.get('source','') for r in current['rows']}
+                for row in rows:
+                    if row['source'] and row['source'] not in sources and row['source']!=existing.get(row['key']):
+                        raise ValueError('Select a valid Source Location.')
+                plan=weekly.edit(plan,current,rows,week)
+            elif action=='delivery':
+                plan=weekly.deliver(plan,current,payload.get('changes'),stamp,g.scm_user)
+            else:
+                if payload.get('confirm_week')!=current['week_start']:
+                    raise ValueError('Confirm the active week to archive.')
+                plan=weekly.close(plan,current,stamp)
+            plan['saved_at']=stamp
+            result=_weekly_response(plan,refs)
+            data=branch_allocation.save_plan(ALLOCATION_PLAN,plan)
+            _persist_small_state(ALLOCATION_PLAN,data)
+        return jsonify(ok=True,**result)
+    except ValueError as exc:
+        return jsonify(error=str(exc)),400
+    except Exception:
+        app.logger.exception('Weekly allocation save failed')
+        return jsonify(error='Storage error. Reload to verify the saved week.'),503
+
+
+@app.post('/api/allocation/save')
+def api_allocation_save():
+    return _weekly_write('save')
+
+
+@app.post('/api/allocation/delivery')
+def weekly_delivery():
+    return _weekly_write('delivery')
+
+
+@app.post('/api/allocation/close')
+def weekly_close():
+    return _weekly_write('close')
+
+
+
+@app.get('/api/allocation/workbook')
+def distribution_download():
+    if g.scm_role!='admin':return jsonify(error='Admin access required.'),403
+    with _allocation_lock:
+        plan=branch_allocation.load_plan(ALLOCATION_PLAN)
+    current=weekly.active(plan,branch_allocation.catalog(store.raw_records),_now_local().date())
+    return _send_bytes(monitor.export([*plan.get('history',[]),current]),'Weekly_Distribution.xlsx',
+                       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+@app.post('/api/allocation/initial')
+def initial_distribution():
+    error=_persistent_storage_error()
+    if error:return error
+    tmp=None
+    try:
+        if not request.files.get('file'):raise ValueError('Select a distribution workbook.')
+        tmp=_save_temp_upload(request.files['file'],prefix='distribution_',allowed_extensions={'.xlsx'})
+        refs=branch_allocation.catalog(store.raw_records)
+        week,items=monitor.distribution(tmp,request.form.get('week_start'))
+        for r,normalized in zip(items,branch_allocation.normalize_rows(items,refs)):r.update(normalized)
+        with _allocation_lock:
+            plan=branch_allocation.load_plan(ALLOCATION_PLAN)
+            if plan['rows'] or plan.get('history') or request.form.get('revision')!=branch_allocation.revision(plan):
+                return jsonify(error='Only an empty installation can initialize historical transfer figures.'),409
+            plan.update(rows=items,week_start=week,initialized_by=g.scm_user,saved_at=_now_local().isoformat())
+            result=_weekly_response(plan,refs)
+            _persist_small_state(ALLOCATION_PLAN,branch_allocation.save_plan(ALLOCATION_PLAN,plan))
+        return jsonify(**result)
+    except Exception as e:
+        return jsonify(error=str(e)),400
+    finally:
+        if tmp:_safe_unlink(tmp)
+
+
+@app.post("/api/allocation/import")
+def api_allocation_import():
+    uploaded = request.files.get("file")
+    if not uploaded:
+        return jsonify({"error": "Select an allocation workbook or CSV file."}), 400
+    tmp = None
+    try:
+        tmp = _save_temp_upload(uploaded, prefix="branch_allocation_", allowed_extensions={".xlsx", ".xlsm", ".csv"})
+        refs = branch_allocation.catalog(store.raw_records)
+        if tmp.suffix.lower() in ('.xlsx','.xlsm'):
+            from openpyxl import load_workbook
+            book=load_workbook(tmp,read_only=True,data_only=True)
+            try:
+                distribution=branch_allocation.clean(book.active['F1'].value).lower()=='qty transfer'
+            finally:
+                book.close()
+            if distribution:
+                _,items=monitor.distribution(tmp,weekly.monday(_now_local().date()))
+                rows=branch_allocation.normalize_rows(items,refs)
+                return jsonify(distribution=True,rows=branch_allocation.enrich(rows,refs))
+        rows = branch_allocation.read_import(tmp, refs)
+        return jsonify({"rows": branch_allocation.enrich(rows, refs)})
+    except Exception as exc:
+        return jsonify({"error": f"Allocation import failed: {exc}"}), 400
+    finally:
+        if tmp:
+            _safe_unlink(tmp)
+
+
+@app.get("/api/allocation/template")
+def api_allocation_template():
+    return _send_bytes(branch_allocation.build_xlsx(), "Branch_Allocation_Template.xlsx",
+                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@app.post("/api/allocation/export")
+def api_allocation_export():
+    payload = _json_payload()
+    try:
+        refs = branch_allocation.catalog(store.raw_records)
+        rows = branch_allocation.normalize_rows(payload.get("rows"), refs)
+        if not rows:
+            raise ValueError("Add allocation quantities before exporting.")
+        week = branch_allocation.normalize_week(payload.get("week_start"))
+        data = branch_allocation.build_xlsx(branch_allocation.enrich(rows, refs), week)
+        return _send_bytes(data, "Branch_Allocation_Plan.xlsx",
+                           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @app.get("/api/delivery")
 def api_delivery():
     day = request.args.get("day", "Whole Week")
@@ -762,6 +934,11 @@ def api_delivery():
 def delivery_template():
     path = BASE / "data" / "Delivery_Allocation_Import_Template.xlsx"
     return send_file(path, as_attachment=True, download_name="Unit_Allocation_Template.xlsx")
+
+
+@app.get("/api/simulator/branches")
+def api_sim_branches():
+    return jsonify(branches=store.branches)
 
 
 @app.get("/api/branch-models")
@@ -1387,6 +1564,13 @@ def admin_clear_data():
     ACTIVE_IMPORT.unlink(missing_ok=True)
     (UPLOAD_DIR / "candidate_import.xlsx").unlink(missing_ok=True)
     MANAGEMENT_ALLOCATIONS.unlink(missing_ok=True)
+    with _allocation_lock:
+        prior=branch_allocation.load_plan(ALLOCATION_PLAN)
+        reset={'rows':[],'week_start':prior.get('week_start',''),'history':prior.get('history',[]),'saved_at':_now_local().isoformat()}
+        if reset['history']:
+            _persist_small_state(ALLOCATION_PLAN,branch_allocation.save_plan(ALLOCATION_PLAN,reset))
+        else:
+            ALLOCATION_PLAN.unlink(missing_ok=True)
     _management_allocations_cache = {}
 
     store.clear()
@@ -1407,6 +1591,7 @@ def admin_clear_data():
         try:
             cloud_state.publish_empty_core(reset_reference)
             cloud_state.delete_named_file(STATE_ROOT, MANAGEMENT_ALLOCATIONS)
+            if not ALLOCATION_PLAN.exists(): cloud_state.delete_named_file(STATE_ROOT, ALLOCATION_PLAN)
             _cloud_runtime_error = ""
         except Exception as exc:
             _cloud_runtime_error = str(exc)
@@ -1494,6 +1679,8 @@ def health():
 
     deployment_ready = (not IS_VERCEL) or not blocking_issues
     mutation_ready = deployment_ready
+    if g.scm_role != "admin":
+        return {"status":"ok" if deployment_ready else "degraded", "deployment_ready":deployment_ready, "version":APP_VERSION}
     return {
         "status": "ok" if deployment_ready else "degraded",
         "deployment_ready": deployment_ready,

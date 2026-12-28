@@ -1,7 +1,5 @@
-# Deployment — SCM IDP Dashboard v2.49.8
+# Hosting v2.55.1
 
-**This version has no application access control.** Do not deploy it to a public URL. Anyone who reaches it can read, replace and clear shared operational data. Use a private network or restrict access at the hosting/network layer. Any hosting-provider access screen is external to the application.
+Use a single long-running server process with persistent SCM_DATA_DIR for shared weekly editing. The included render.yaml uses one worker. Run configure_roles.py in the server environment or supply SCM_ADMIN_HASH and SCM_WAREHOUSE_HASH as separate Werkzeug-generated password hashes in private environment settings. Use HTTPS and SCM_SECURE_COOKIE=1 when sharing over HTTPS. Guests can view all dashboard information.
 
-No application password or session signing key is needed. Retain `SCM_UTC_OFFSET_HOURS=8` and any storage configuration needed for your installation. Vercel runtime disk is temporary; use a connected private Blob store for cross-instance durability. Modern OIDC Blob connections require the project store connection and request token; legacy Blob credentials are also supported. These are storage service credentials, not user login credentials. Redeploy after changing storage connections.
-
-Check `/health`: `version` must be `2.49.8`, `status` should be `ok`, `deployment_ready` should be true, and `blocking_issues` should be empty. On Vercel confirm `persistent_storage=true` before relying on imports across instances. Without Blob, the runtime fallback may lose writes on cold starts. Back up existing data before deploying. Hard-refresh any stale browser tab once after release.
+Vercel serverless instances do not share the in-memory sign-in sessions or process locks. The optional Blob mirror does not coordinate concurrent writes. Serverless deployment is unsuitable for this release's shared editing workflow. Use the persistent server setup described in README.md.
