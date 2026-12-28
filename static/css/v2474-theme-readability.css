@@ -98,6 +98,7 @@ html[data-theme="light"] .bg-blue-500,
 html[data-theme="light"] .bg-red-500,
 html[data-theme="light"] .delivery-primary-action,
 html[data-theme="light"] .btn-primary,
+html[data-theme="light"] .login-button{color:#fff!important}
 
 /* Main dashboard surfaces, row text and modal hierarchy. */
 html[data-theme="light"] .glass,
@@ -148,9 +149,21 @@ html[data-theme="light"] .kpi-latest-date{background:#edf5ff;border-color:#c7ddf
 html[data-theme="dark"] .kpi-latest-date{background:rgba(59,130,246,.08);border-color:rgba(96,165,250,.24)}
 .kpi-visual{color:var(--readable-text)!important}
 
+/* Login page final guard. */
+html[data-theme="light"] .login-brand h1,
+html[data-theme="light"] .login-form-wrap h2{color:#10243a!important}
+html[data-theme="light"] .login-brand p,
+html[data-theme="light"] .login-form-wrap p,
+html[data-theme="light"] .guest-link,
+html[data-theme="light"] .theme-btn{color:#496984!important}
+html[data-theme="dark"] .login-brand p,
+html[data-theme="dark"] .login-form-wrap p,
+html[data-theme="dark"] .guest-link,
+html[data-theme="dark"] .theme-btn{color:#b2c5d8!important}
+
 /* Logo/image protection in every theme. */
 img{opacity:1!important;filter:none!important}
-.sidebar-logo-img,.sidebar-logo-mini,.mobile-command-bar img{
+.sidebar-logo-img,.sidebar-logo-mini,.login-brand img,.mobile-command-bar img{
   background:#fff!important;filter:none!important;opacity:1!important
 }
 

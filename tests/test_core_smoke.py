@@ -35,7 +35,7 @@ class DashboardCoreSmokeTests(unittest.TestCase):
         self.assertGreater(len(store.branches), 0)
         self.assertEqual(set(store.kpis), set(TARGET_KPIS))
 
-        payload = store.bootstrap()
+        payload = store.bootstrap("guest")
         self.assertTrue(payload["has_data"])
         self.assertIn("status_summary", payload)
         self.assertIn("reorder_card", payload)
@@ -300,16 +300,24 @@ class DashboardCoreSmokeTests(unittest.TestCase):
         self.assertEqual(_risk_level(19.9)[0], "Controlled")
 
 
-    def test_direct_access_contract(self):
+    def test_admin_access_session_contract(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
-        for text in ('@app.get("/api/session")', 'app.secret_key', 'admin_required', 'dashboard.auth'):
-            self.assertNotIn(text, app_source)
-        for rel in ("static/js/dashboard-app.js", "static/js/aging-shell.js"):
-            js = (ROOT / rel).read_text(encoding="utf-8")
-            for text in ('/api/session', '/login', 'isAdmin', 'X-CSRF-Token'):
-                self.assertNotIn(text, js)
-            self.assertIn('/api/clear-data', js)
-        self.assertIn('ensureWorkspace(tab)', (ROOT / 'static/js/dashboard-app.js').read_text())
+        js = (ROOT / "static" / "js" / "dashboard-app.js").read_text(encoding="utf-8")
+        aging_js = (ROOT / "static" / "js" / "aging-shell.js").read_text(encoding="utf-8")
+        unified_js = (ROOT / "static" / "js" / "unified-import.js").read_text(encoding="utf-8")
+
+        self.assertIn('SESSION_COOKIE_NAME"] = str(os.environ.get("SCM_SESSION_COOKIE_NAME") or "scm_idp_admin")', app_source)
+        self.assertIn('@app.get("/api/session")', app_source)
+        self.assertIn('"reauth_required": True', app_source)
+        self.assertIn('session.permanent = True', app_source)
+        self.assertIn("credentials:'same-origin'", js)
+        self.assertIn("verifyAdminSession()", js)
+        self.assertIn("/api/export/management", js)
+        self.assertIn("/api/export/request", js)
+        self.assertNotIn("/admin/delivery/plan", js)
+        self.assertNotIn("window.location=`/admin/export/delivery", js)
+        self.assertIn("credentials: 'same-origin'", aging_js)
+        self.assertIn("xhr.withCredentials=true", unified_js)
 
     def test_delivery_export_builds_complete_week_workbook(self):
         store = DashboardStore(WORKBOOK)
@@ -438,14 +446,16 @@ class DashboardCoreSmokeTests(unittest.TestCase):
 
 
 
-    def test_vercel_no_application_credentials(self):
+    def test_vercel_session_readiness_contract(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
-        config = (ROOT / "render.yaml").read_text(encoding="utf-8")
-        for text in ('SCM_ADMIN_PASSWORD', 'SCM_SECRET_KEY', 'SERVERLESS_SESSION_READY'):
-            self.assertNotIn(text, app_source)
-            self.assertNotIn(text, config)
-        self.assertFalse((ROOT / 'templates/login.html').exists())
-        self.assertFalse((ROOT / 'dashboard/auth.py').exists())
+        login = (ROOT / "templates" / "login.html").read_text(encoding="utf-8")
+        dashboard_js = (ROOT / "static" / "js" / "dashboard-app.js").read_text(encoding="utf-8")
+        self.assertIn('SESSION_KEY_SOURCE = "unknown"', app_source)
+        self.assertIn('SERVERLESS_SESSION_READY', app_source)
+        self.assertIn('"configuration_required": True', app_source)
+        self.assertIn('"session_key_source": SESSION_KEY_SOURCE', app_source)
+        self.assertIn('Deployment setup required.', login)
+        self.assertIn('d.configuration_required', dashboard_js)
 
     def test_vercel_blob_http_probe_contract(self):
         objects = {}
@@ -675,7 +685,7 @@ class DashboardCoreSmokeTests(unittest.TestCase):
 
     def test_v2474_theme_readability_guard_is_loaded_everywhere(self):
         guard = (ROOT / "static" / "css" / "v2474-theme-readability.css").read_text(encoding="utf-8")
-        for rel in ["templates/index.html", "templates/aging/base.html"]:
+        for rel in ["templates/index.html", "templates/aging/base.html", "templates/login.html"]:
             self.assertIn("v2474-theme-readability.css", (ROOT / rel).read_text(encoding="utf-8"), rel)
         self.assertIn('html[data-theme="light"] [class~="text-slate-500"]', guard)
         self.assertIn('html[data-theme="light"] .bg-blue-600', guard)
@@ -684,7 +694,7 @@ class DashboardCoreSmokeTests(unittest.TestCase):
     def test_v2475_theme_visibility_guard_and_custom_trend_legend(self):
         guard = (ROOT / "static" / "css" / "v2475-visibility-fix.css").read_text(encoding="utf-8")
         js = (ROOT / "static" / "js" / "dashboard-app.js").read_text(encoding="utf-8")
-        for rel in ["templates/index.html", "templates/aging/base.html"]:
+        for rel in ["templates/index.html", "templates/aging/base.html", "templates/login.html"]:
             self.assertIn("v2475-visibility-fix.css", (ROOT / rel).read_text(encoding="utf-8"), rel)
         self.assertIn('body.aging-module .kpi-value{color:#0b1f3a!important}', guard)
         self.assertIn('.kpi-legend-line.trend', guard)
@@ -785,9 +795,9 @@ class DashboardCoreSmokeTests(unittest.TestCase):
         self.assertIn('page_margin=".08in"', management_section)
         self.assertIn('grand-blank', management_section)
 
-    def test_theme_contrast_guard_is_loaded_for_main_and_aging(self):
+    def test_theme_contrast_guard_is_loaded_for_main_aging_and_login(self):
         guard = (ROOT / "static" / "css" / "v2471-theme-contrast.css").read_text(encoding="utf-8")
-        for rel in ["templates/index.html", "templates/aging/base.html"]:
+        for rel in ["templates/index.html", "templates/aging/base.html", "templates/login.html"]:
             self.assertIn("v2471-theme-contrast.css", (ROOT / rel).read_text(encoding="utf-8"), rel)
         self.assertIn('html[data-theme="dark"] [class*="text-slate-600"]', guard)
         self.assertIn('html[data-theme="light"] [class*="text-amber-300"]', guard)

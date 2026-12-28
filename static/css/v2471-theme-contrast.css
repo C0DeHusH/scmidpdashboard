@@ -53,7 +53,7 @@ html[data-theme="light"] select option{background:#fff;color:#13253a}
 
 /* Logos and images must never be inverted or faded by theme changes. */
 img{opacity:1!important;filter:none!important}
-.sidebar-logo-img,.sidebar-logo-mini,.mobile-command-bar img{
+.sidebar-logo-img,.sidebar-logo-mini,.mobile-command-bar img,.login-brand img{
   background:#fff!important;
   color:#0f172a!important;
   filter:none!important;

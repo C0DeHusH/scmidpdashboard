@@ -7,9 +7,11 @@ services:
     healthCheckPath: /health
     numInstances: 1
     envVars:
-      - key: SCM_SUPERADMIN_PASSWORD
+      - key: SCM_SECRET_KEY
+        generateValue: true
+      - key: SCM_ADMIN_PASSWORD
         sync: false
-      - key: SCM_SECURE_COOKIE
+      - key: SCM_COOKIE_SECURE
         value: "1"
       - key: SCM_UTC_OFFSET_HOURS
         value: "8"

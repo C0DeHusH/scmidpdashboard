@@ -1,4 +1,32 @@
 {% if row_count > 0 %}
+<section class="kpi-grid mt-6">
+  <article class="kpi-card kpi-blue">
+    <div class="kpi-top"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16v12H4z"/><path d="M7 7V4h10v3M8 12h8" stroke-linecap="round"/></svg></div><span class="kpi-tag">INVENTORY</span></div>
+    <div class="kpi-label">Units in View</div><div class="kpi-value">{{ summary.total_qty|qty }}</div>
+    <div class="kpi-foot"><b>{{ row_count|qty }}</b> rows · {{ summary.branch_count }} branches · {{ summary.area_count }} areas</div>
+  </article>
+  <article class="kpi-card kpi-indigo">
+    <div class="kpi-top"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M8.5 10.2c0-1.2 1.3-2.2 3.5-2.2s3.5.9 3.5 2.2-1 1.8-3.5 2.2-3.5 1-3.5 2.2 1.3 2.2 3.5 2.2 3.5-1 3.5-2.2M12 6.5v11" stroke-linecap="round"/></svg></div><span class="kpi-tag">CAPITAL</span></div>
+    <div class="kpi-label">Inventory Value</div><div class="kpi-value kpi-money">{{ summary.total_value|money }}</div>
+    <div class="kpi-foot">Total peso exposure in the selected inventory view</div>
+  </article>
+  <article class="kpi-card kpi-cyan">
+    <div class="kpi-top"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="kpi-tag">AGE</span></div>
+    <div class="kpi-label">Average Age</div><div class="kpi-value">{{ '%.0f'|format(summary.avg_age) }} <span>days</span></div>
+    <div class="kpi-foot">Quantity-weighted average age of units in view</div>
+  </article>
+  <article class="kpi-card kpi-amber">
+    <div class="kpi-top"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3L12 3z"/><path d="M12 9v4M12 16h.01" stroke-linecap="round"/></svg></div><span class="kpi-tag">ACTION</span></div>
+    <div class="kpi-label">91+ Days</div><div class="kpi-value">{{ summary.aged_90|qty }}</div>
+    <div class="kpi-foot"><b>{{ '%.1f'|format(summary.aged_90_pct) }}%</b> of units · {{ summary.aged_90_value|money }} aged value</div>
+  </article>
+  <article class="kpi-card kpi-rose">
+    <div class="kpi-top"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v8" stroke-linecap="round"/><circle cx="12" cy="16" r="5"/><path d="M9 5h6" stroke-linecap="round"/></svg></div><span class="kpi-tag">CRITICAL</span></div>
+    <div class="kpi-label">366+ Days</div><div class="kpi-value">{{ summary.aged_365|qty }}</div>
+    <div class="kpi-foot"><b>{{ '%.1f'|format(summary.aged_365_pct) }}%</b> of units · oldest {{ summary.oldest|qty }} days</div>
+  </article>
+</section>
+
 <section class="mt-6 grid gap-4 xl:grid-cols-12">
   <article class="glass chart-card xl:col-span-7">
     <div class="chart-head">
