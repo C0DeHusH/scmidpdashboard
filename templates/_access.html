@@ -12,11 +12,20 @@
 </div>
 <dialog class="staff-dialog" id="roleDialog" aria-labelledby="signTitle">
  <form id="roleForm">
-  <header><small>SCM CONTROL TOWER</small><h2 id="signTitle">Staff sign in</h2><p>Enter your assigned username and password.</p></header>
+  <header><small>SCM CONTROL TOWER · {{ app_release }}</small><h2 id="signTitle">Staff sign in</h2><p>Choose your account and enter its password.</p></header>
   <div class="staff-fields">
-   <label>Username<input id="roleName" required autofocus autocomplete="username" placeholder="Enter username" maxlength="50"></label>
+   <label for="roleChoice">Account</label>
+   <select id="roleChoice">
+   {% for account in ['admin','warehouse','superadmin'] %}
+    <option value="{{ account }}" data-missing="{{ 1 if on_vercel and not builtins_configured[account] else 0 }}">{{ account|title }}</option>
+   {% endfor %}
+    <option value="">Named user</option>
+   </select>
+   <div id="customAccount" hidden><label>Username<input id="roleName" autocomplete="username" placeholder="Enter username" maxlength="50"></label></div>
    <label for="rolePassword">Password</label>
-   <div class="secret-field"><input id="rolePassword" type="password" required autocomplete="current-password" placeholder="Enter password" maxlength="256"><button type="button" id="showSecret" aria-label="Show password">Show</button></div>
+   <div class="secret-field"><input id="rolePassword" autofocus type="password" required autocomplete="current-password" placeholder="Enter password" maxlength="256"><button type="button" id="showSecret" aria-label="Show password">Show</button></div>
+   <p id="accessHint" aria-live="polite"></p>
+   {% if on_vercel %}<small id="hostInfo">Vercel · {% if signing_source %}Session key configured via {{ signing_source }}{% else %}For shared sessions, set a separate 32+ character SCM_SECRET_KEY and redeploy.{% endif %}</small>{% endif %}
    <p id="roleError" role="alert"></p>
    <footer><button type="button" id="roleCancel">Cancel</button><button type="submit" id="submitAccess">Sign in</button></footer>
   </div>

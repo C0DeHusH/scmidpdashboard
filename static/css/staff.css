@@ -110,3 +110,7 @@ html[data-theme=light] .age-pair a{color:#144fb1}
 .age-pair i{display:block;height:4px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--fill),#8296ac30 var(--fill))}
 @media(max-width:1240px){.age-pair{grid-template-columns:1fr}.age-totals{grid-template-columns:1fr 1fr}}
 @media(max-width:540px){.age-overview article{padding:10px}.age-totals article:nth-child(3){grid-column:1/-1;grid-row:2}.age-totals article:last-child{grid-column:1/-1}}
+#roleDialog #roleChoice{margin-bottom:14px;min-height:44px}
+#roleDialog #customAccount[hidden],#roleDialog #accessHint:empty{display:none!important}
+#roleDialog #hostInfo,#roleDialog #accessHint{display:block;font-size:12px;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
+#roleDialog #accessHint{border-left:3px solid #d89728;padding:6px 10px;background:#dda13212}

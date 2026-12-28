@@ -2,7 +2,7 @@
 from itsdangerous import URLSafeTimedSerializer, BadData
 import hashlib, hmac
 import os, secrets, time, json, threading
-from flask import request, jsonify, g
+from flask import request, jsonify, g, redirect
 from werkzeug.security import check_password_hash, generate_password_hash
 
 def install(app, root):
@@ -19,9 +19,19 @@ def install(app, root):
                 raise RuntimeError(variable+' must contain 6–256 characters.')
             secrets_by_name[name]=generate_password_hash(value)
     vercel=bool(os.getenv('VERCEL') or os.getenv('VERCEL_ENV'))
-    signing_key=os.getenv('SCM_SESSION_SECRET','') if vercel else ''
-    if signing_key and len(signing_key.strip())<32:
-        raise RuntimeError('SCM_SESSION_SECRET requires at least 32 random characters.')
+    # v2.49.7 used SCM_SECRET_KEY, v2.56.1 used SCM_SESSION_SECRET.
+    # Only the current cookie format is accepted. Never reuse a staff password as a signing key.
+    signing_key=''
+    key_source=''
+    if vercel:
+        for key_name in ('SCM_SESSION_SECRET','SCM_SECRET_KEY'):
+            candidate=os.getenv(key_name,'')
+            if key_name=='SCM_SECRET_KEY':
+                candidate=candidate.strip()
+            if len(candidate.strip())>=32 and all(candidate!=os.getenv('SCM_'+n.upper()+'_PASSWORD') for n in names):
+                signing_key=candidate
+                key_source=key_name
+                break
     signer=None
     versions={}
     if signing_key:
@@ -47,6 +57,10 @@ def install(app, root):
     visible=workspaces.register(app,root,lock)
     from .accounts import register
     users=register(app,root,lock,sessions,credentials)
+    @app.get('/login')
+    def staff_login():
+        return redirect('/' if g.scm_user else '/?signin=admin')
+
     @app.before_request
     def check_access():
         now = time.monotonic()
@@ -91,7 +105,7 @@ def install(app, root):
                 return jsonify(error='Warehouse access required.'),403
             if request.endpoint and role != 'admin':
                 return jsonify(error='Admin access required.'),403
-        elif (role != 'admin' and request.endpoint not in (None,'index','health','static')
+        elif (role != 'admin' and request.endpoint not in (None,'index','health','static','staff_login')
               and not any(request.endpoint in workspaces.READ[tab] for tab in g.workspaces)):
             return jsonify(error='Admin access required.'),403
 
@@ -103,7 +117,9 @@ def install(app, root):
 
     @app.context_processor
     def role_context():
-        return {'is_superadmin':g.is_superadmin,'workspaces':g.workspaces,'scm_role':getattr(g,'scm_role','guest'),'scm_user':getattr(g,'scm_user','')}
+        return {'signing_source':key_source,'builtins_configured':{
+            name:bool(name in secrets_by_name or os.getenv('SCM_'+name.upper()+'_HASH')) for name in names},
+            'app_release':app.config.get('APP_RELEASE',''),'on_vercel':vercel,'is_superadmin':g.is_superadmin,'workspaces':g.workspaces,'scm_role':getattr(g,'scm_role','guest'),'scm_user':getattr(g,'scm_user','')}
 
     @app.post('/access/enter')
     def access_enter():
@@ -119,6 +135,8 @@ def install(app, root):
             if vercel and not directory:
                 return jsonify(error='Staff sign-in is not configured. The project owner must set the Vercel password variables and redeploy.'),503
             account=directory.get(name)
+            if vercel and name in names and not account:
+                return jsonify(error='This deployment needs SCM_'+name.upper()+'_PASSWORD. Save it in the Vercel project and redeploy.'),503
         hashed=account.get('hash') if account else None
         ip, now = request.remote_addr, time.monotonic()
         with lock:
@@ -126,7 +144,11 @@ def install(app, root):
             if len(attempts[ip]) >= 8:
                 return jsonify(error='Too many attempts. Try again in five minutes.'),429
             attempts[ip].append(now)
-        if not hashed or not account["enabled"] or not check_password_hash(hashed,password):
+        try:
+            valid=bool(hashed and account['enabled'] and check_password_hash(hashed,password))
+        except ValueError:
+            valid=False
+        if not valid:
             return jsonify(error='Invalid credentials or inactive account.'),401
         token = secrets.token_urlsafe(32)
         with lock:

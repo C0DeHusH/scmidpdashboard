@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/static/css/roles.css?v=2510">
 <link rel="stylesheet" href="/static/css/table-view.css?v=2511">
 <link rel="stylesheet" href="/static/css/distribution.css?v=2520">
-<link rel="stylesheet" href="/static/css/staff.css?v=2560">
+<link rel="stylesheet" href="/static/css/staff.css?v=2562">
 </head>
 <body data-role="{{ scm_role|default('guest') }}" class="sidebar-expanded min-h-screen antialiased">
 <div id="sidebarBackdrop"></div>
@@ -295,21 +295,21 @@
 </div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm shadow-2xl"></div>
 {% if 'allocation' in tabs %}
-<script src="/static/js/table-view.js?v=2560"></script>
-<script src="/static/js/weekly.js?v=2560"></script>
+<script src="/static/js/table-view.js?v=2562"></script>
+<script src="/static/js/weekly.js?v=2562"></script>
 {% if scm_role == 'admin' %}
-<script src="/static/js/allocation.js?v=2560"></script>
+<script src="/static/js/allocation.js?v=2562"></script>
 {% endif %}
 {% endif %}
 {% if reports %}
-<script src="/static/js/dashboard-app.js?v=2560"></script>
+<script src="/static/js/dashboard-app.js?v=2562"></script>
 {% if scm_role == 'admin' %}
 <script src="/static/js/sidebar-data-ops.js?v=2471"></script>
 <script src="/static/js/unified-import.js?v=2498"></script>
 {% endif %}
 {% else %}
-<script src="/static/js/allocation-only.js?v=2560"></script>
+<script src="/static/js/allocation-only.js?v=2562"></script>
 {% endif %}
 </div>
 </div>
-<script src="/static/js/roles.js?v=2560"></script></body></html>
+<script src="/static/js/roles.js?v=2562"></script></body></html>

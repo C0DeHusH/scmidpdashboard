@@ -1,10 +1,28 @@
 (()=>{
  const by=id=>document.getElementById(id), dialog=by('roleDialog');
  document.body.append(dialog);
+ const choice=by('roleChoice');
+ function updateChoice(){
+  const named=!choice.value;
+  by('customAccount').hidden=!named;
+  by('roleName').disabled=!named;
+  by('roleName').required=named;
+  by('rolePassword').value='';
+  by('roleError').textContent='';
+  by('accessHint').textContent=choice.selectedOptions[0].dataset.missing==='1'
+   ? 'No host password configured for this account. Set SCM_'+choice.value.toUpperCase()+'_PASSWORD in Vercel and redeploy.'
+   : '';
+ }
+ choice.onchange=()=>{updateChoice();by(choice.value?'rolePassword':'roleName').focus()};
+ updateChoice();
+ if(new URLSearchParams(location.search).get('signin')==='admin' && by('roleAction').dataset.signed==='0'){
+  history.replaceState({},'',location.pathname);
+  dialog.showModal();
+ }
  async function change(enter){
   if(enter){by('roleError').textContent='';by('submitAccess').disabled=true;by('submitAccess').textContent='Signing in…'}
   try{
-   const response=await fetch('/access/'+(enter?'enter':'leave'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(enter?{username:by('roleName').value,password:by('rolePassword').value}:{})});
+   const response=await fetch('/access/'+(enter?'enter':'leave'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(enter?{username:choice.value||by('roleName').value,password:by('rolePassword').value}:{})});
    const data=await response.json();
    if(!response.ok)throw Error(data.error);
    if(location.pathname.startsWith('/aging/'))location.replace('/');else location.reload();
@@ -29,6 +47,24 @@
  const id=x=>document.getElementById(x),dialog=id('usersDialog');
  if(!dialog)return;
  document.body.append(dialog);
+ const choice=by('roleChoice');
+ function updateChoice(){
+  const named=!choice.value;
+  by('customAccount').hidden=!named;
+  by('roleName').disabled=!named;
+  by('roleName').required=named;
+  by('rolePassword').value='';
+  by('roleError').textContent='';
+  by('accessHint').textContent=choice.selectedOptions[0].dataset.missing==='1'
+   ? 'No host password configured for this account. Set SCM_'+choice.value.toUpperCase()+'_PASSWORD in Vercel and redeploy.'
+   : '';
+ }
+ choice.onchange=()=>{updateChoice();by(choice.value?'rolePassword':'roleName').focus()};
+ updateChoice();
+ if(new URLSearchParams(location.search).get('signin')==='admin' && by('roleAction').dataset.signed==='0'){
+  history.replaceState({},'',location.pathname);
+  dialog.showModal();
+ }
  const list=id('accountList'),name=id('accountName'),role=id('accountRole'),status=id('accountStatus'),pw=id('accountPassword'),msg=id('accountMsg');
  let directory=[];
  function choose(){

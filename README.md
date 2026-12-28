@@ -1,4 +1,10 @@
-# SCM IDP Control Tower v2.56.1
+# SCM IDP Control Tower v2.56.2
+
+## Upgrading from the attached v2.49.7
+
+Keep SCM_ADMIN_PASSWORD and SCM_SECRET_KEY on the same Vercel project and environment. No username entry is needed. Open /login or choose Sign in and leave Admin selected. Use your existing Admin password. Sessions from v2.49.7 must sign in again. Warehouse and Superadmin each require a separate password. Named users can select Named user. Local user files do not travel with a Vercel deployment.
+
+For Vercel the sign-in panel displays the app release and active session key name. The app uses SCM_SESSION_SECRET first and falls back to SCM_SECRET_KEY. Use a separate random key of at least 32 characters. The key does not determine which password is accepted. If only some accounts are configured, the sign-in panel identifies missing host password settings. If the settings are present but the old password fails, verify the environment and reset only the affected password on Vercel. Redeploy and open the new URL.
 
 ## Vercel sign-in recovery
 
@@ -8,8 +14,8 @@
    - SCM_WAREHOUSE_PASSWORD for username warehouse
    - SCM_SESSION_SECRET for shared sign-in across instances. Use a separate random value of at least 32 characters. A password manager can generate it. It is never used as a login password.
 2. Choose three distinct, long passwords. The accepted range is 6–256 characters. Enter each value alone, without surrounding quotes, the variable name or an equals sign. Avoid extra spaces. Keep secrets out of GitHub, screenshots and chat.
-3. Deploy the updated files. If a deployment was built before the secrets were saved, redeploy it. Open the new production URL and check /health for version 2.56.1. Sign in with a username above and its matching password. Vercel runtime logs identify missing settings by account name without displaying their values.
-4. If you rotate a password, redeploy. Sign out and close other sessions on shared machines. An eight-hour signed cookie works across instances with the same credentials and secret. Sign-out removes the cookie from the current browser. Rotate SCM_SESSION_SECRET and redeploy to invalidate all issued cookies on the new deployment. Retire or protect old deployments separately.
+3. Deploy the updated files. If a deployment was built before the secrets were saved, redeploy it. Open the new production URL and check /health for version 2.56.2. Sign in with a username above and its matching password. Vercel runtime logs identify missing settings by account name without displaying their values.
+4. If you rotate a password, redeploy. Sign out and close other sessions on shared machines. An eight-hour signed cookie works across instances with the same credentials and secret. Sign-out removes the cookie from the current browser. Rotate the active session key and redeploy to invalidate all issued cookies on the new deployment. Retire or protect old deployments separately.
 
 Vercel password variables override legacy hashes. Serverless storage is temporary. Use the three environment-managed accounts on Vercel. Local named accounts, role changes, workspace permissions and operating data are not reliably shared across instances. Restrict site access before importing private records. For shared operational use, use the persistent server setup below. GitHub and Vercel logins are separate from dashboard credentials.
 
@@ -104,6 +110,6 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Admin Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives and role credentials survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.56.1.
+Use a trusted internal network. Anyone who can reach the app can view every workspace enabled for Guest. Use HTTPS and SCM_SECURE_COOKIE=1 for shared HTTPS deployments. Use one server instance with one worker and a persistent writable data folder. Render settings in render.yaml follow this model. Check /health for version 2.56.2.
 
 The AUDIT files describe older releases. Run python -m unittest discover -s tests to verify the current version.
