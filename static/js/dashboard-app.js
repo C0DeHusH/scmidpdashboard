@@ -109,6 +109,13 @@ function makeCombinedChart(canvas,labels,values,trend,unit,good='low'){
     legend.innerHTML=`<span class="kpi-legend-item"><i class="kpi-legend-line trend"></i><b>Trend Direction</b><span class="kpi-direction-icon" title="${trendText} trend" aria-label="${trendText} trend">${trendIcon}</span></span>${actual.length>1?`<span class="kpi-legend-item kpi-latest-move ${latestTone}"><b>Latest</b><span class="kpi-latest-icon">${latestIcon}</span><span>${latestMeaning}</span></span>`:''}<span class="kpi-legend-item"><i class="kpi-legend-line actual"></i><b>Actual</b></span>`;
   }
 
+  if(typeof window.Chart!=='function'){
+    const list=document.createElement('div');
+    list.style.cssText='overflow:auto;height:100%;padding:12px';
+    labs.forEach((label,i)=>{const row=document.createElement('div');row.textContent=label+' · '+actual[i]+(unit==='percent'?'%':' days');list.append(row)});
+    canvas.replaceWith(list);
+    return;
+  }
   const c=new Chart(canvas,{type:'line',data:{labels:labs,datasets:[
     {label:'Actual',data:actual,borderColor:p.actual,backgroundColor:p.fill,pointBackgroundColor:p.actual,pointBorderColor:p.actual,pointRadius:state.period==='ytd'?3:3.5,pointHoverRadius:6,borderWidth:2.7,tension:0,fill:true,order:1},
     {label:'Trend Direction',data:displayTrend,borderColor:p.trend,backgroundColor:'transparent',pointRadius:0,pointHoverRadius:0,borderWidth:2.6,borderDash:[9,6],borderCapStyle:'round',borderJoinStyle:'miter',tension:0,fill:false,spanGaps:true,order:0,trueTrend:trueTrend}
@@ -165,6 +172,14 @@ function renderReorderModelCard(d){
 function renderStatusChart(d){
   const canvas=$('#statusSummaryChart');if(!canvas||!d)return;if(state.statusChart){state.statusChart.destroy();state.statusChart=null}
   const rows=d.area_status||[];const wrap=canvas.parentElement;let empty=wrap?.querySelector('.status-empty-message');if(!rows.length){canvas.style.display='none';if(!empty&&wrap){empty=document.createElement('div');empty.className='status-empty-message flex h-full min-h-[240px] items-center justify-center text-center text-xs text-slate-500';empty.innerHTML='<div><div class="font-black text-slate-300">No status data loaded</div><div class="mt-2">Import a new SCM workbook to populate this graph.</div></div>';wrap.appendChild(empty)}$('#statusChartScope').textContent='No status data loaded.';return}canvas.style.display='block';if(empty)empty.remove();
+  if(typeof window.Chart!=='function'){
+    canvas.style.display='none';
+    const note=document.createElement('div');
+    note.className='status-empty-message';
+    note.textContent='Chart unavailable. See the stock status table below.';
+    wrap.append(note);
+    return;
+  }
   const statuses=[...new Set(rows.flatMap(r=>Object.keys(r.statuses||{})))];
   const p=palette();
   const areaScope=$('#statusAreaFilter')?.value||'Overall',brandScope=$('#statusBrandFilter')?.value||'All Brands',classScope=$('#statusClassFilter')?.value||'All Classes',modelScope=$('#statusModelFilter')?.value||'All Models',statusScope=$('#statusStockFilter')?.value||'All Statuses';

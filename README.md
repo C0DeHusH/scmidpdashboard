@@ -1,8 +1,12 @@
-# SCM IDP Control Tower v2.56.4 — Direct access edition
+# SCM IDP Control Tower v2.56.5 — Direct access edition
 
 This edition completely removes the in-app sign-in requirement, credentials, role restrictions and user-access control panel. All workspaces and operational actions are immediately available. No SCM_SECRET_KEY, SCM_SESSION_SECRET or staff password variables are required; any old login settings are ignored.
 
 **Security:** anyone who can reach the deployed application can read and modify its data, including allocations and delivery updates. Use a restricted company network or hosting-level access control. Do not publish sensitive operational data on an unrestricted public URL.
+
+## Dashboard charts
+
+Upload the complete static/vendor folder with the rest of this package. It includes Chart.js 4.4.7 and precompiled Tailwind CSS 3.4.17. Both workspaces use these local files. Google Fonts are optional. If the chart script is unavailable, the executive dashboard displays KPI values as text and retains the stock status table.
 
 ## GitHub / Vercel upgrade
 
@@ -10,7 +14,7 @@ This edition completely removes the in-app sign-in requirement, credentials, rol
 2. Extract the ZIP. Upload the contents at the repository root, retaining app.py, requirements.txt, the dashboard, templates, static and data folders, and other deployment files. Use a clean private repository or clean branch if possible. Uploading via GitHub replaces matching files but does not delete obsolete files.
 3. If upgrading the existing repository, remove obsolete authentication code: dashboard/access.py, dashboard/accounts.py, dashboard/workspaces.py, templates/_access.html, static/js/roles.js, static/js/allocation-only.js, static/css/roles.css, configure_roles.py and verify_install.py. Remove old examples and bundled example files. Keep your runtime storage and backups separately.
 4. Redeploy the Python application on Vercel. The app does not require or read the previous login environment variables; you may remove them from the project after confirming the new version works. Preserve data storage settings and Blob credentials if in use.
-5. Check /health for version 2.56.4 and open the root dashboard URL. No sign-in is required. Keep the deployment restricted to authorized colleagues outside the app.
+5. Check /health for version 2.56.5 and open the root dashboard URL. No sign-in is required. Keep the deployment restricted to authorized colleagues outside the app.
 6. On a fresh installation, import your current private consolidated workbook through Data Operations > Data Import, or start with the blank allocation template. Ensure outputs and records are backed up.
 
 The ZIP contains no sample operational data, databases, runtime uploads or saved passwords. Existing records in persistent storage are not intentionally erased by this release. Vercel runtime filesystem storage is temporary and not guaranteed across deployments or separate instances. A configured durable storage backend or a persistent Python host is recommended for shared use. GitHub Pages cannot run the Flask app.
@@ -82,4 +86,4 @@ Download weekly sheets exports all archived weeks and the saved active week in o
 
 Active allocations and immutable weekly snapshots share branch_allocation_plan.json in SCM_DATA_DIR. Include this file in routine backups. Clear Data removes the active plan, imports, planning edits and aging data. Weekly archives survive. Ordinary workbook refreshes preserve the weekly plan.
 
-Use HTTPS with external access controls when deployed on a shared host. Application-level identity and role permissions are no longer available. Check /health for version 2.56.4.
+Use HTTPS with external access controls when deployed on a shared host. Application-level identity and role permissions are no longer available. Check /health for version 2.56.5.
