@@ -1,4 +1,16 @@
-# SCM IDP Control Tower v2.60.0
+# SCM IDP Control Tower v2.62.0
+
+## Allocation planning
+
+Open Allocation → Plan & import. The worksheet opens with all models and stock statuses. Choose a branch to include models found at other branches, even when the selected branch has no history. Use **+ Add New Model** to select a branch from the dropdown and enter a model. Select **+ Enter new branch** if the branch is missing. Brand and area can be inferred when unique. A missing branch/model match leaves sales, stock and DoI blank. Check spelling before saving.
+
+**Merge matching rows** adds quantities within an upload and to an eligible draft line with the same branch, model, brand, warehouse, date and priority. Conflicting classes or areas stay separate. Distinct remarks are retained. Use **Keep separate** for different requests, including repeat orders. Historical initialization preserves each delivery record. Carried and delivery-tracked lines stay separate from additions. Replace is disabled for a week with tracked or carried lines.
+
+**Add new units** is for incremental orders. Select one or more allocation files. The app checks for identical files and equivalent allocation rows, including renamed files or reordered rows. A repeat upload offers **Keep one copy**, **Merge quantities** or **Cancel**. Merge deliberately adds units again. Save Plan stores upload history for the current week. Older plans created before this release have no file history. The consolidated dashboard import separately warns and retains one copy when the active workbook is identical. Check the preview before accepting. Use **Replace with full totals** for a revised complete plan before deliveries start. Review the worksheet and select **Save Plan**.
+
+Mark **★ Priority Allocation** in Add or Edit, or use the Priority column in Excel or CSV. Blank means Normal. Priority lines appear first with a gold marker. Both grids offer a Priority only filter. Weekly rollover preserves the flag on pending units.
+
+**Use Suggested Qty for Filtered Rows** takes positive Suggested Transfer values from the active Raw sheet and rounds up to whole units. For a direct workbook upload, the Allocation sheet is checked first, then Raw. If a quantity column is absent, positive Suggested Transfer values are used. Use the consolidated import to refresh the active inventory and sales metrics.
 
 ## Navigation and allocation import
 
@@ -118,7 +130,7 @@ The monitoring grid follows the supplied distribution layout from Model through 
 
 For an empty system only, choose Load existing distribution sheet. This imports the active worksheet directly into saved records, including existing actual transfers and STS details. A name such as DISTRIBUTION 01-05 TO 10 2026 sets the starting Monday. A sheet with an unrecognized date label defaults to the active week. Review the file before confirming. The example workbook is not preloaded.
 
-For ongoing weeks use Edit allocations and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, Add appends separate new rows, including repeated models and destinations. Import only incremental lines. Record actual delivery fields separately after setup. Enter source and allocation date in the planning worksheet. You can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
+For ongoing weeks use Edit allocations and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, select Keep separate to append distinct requests. Import only incremental lines. Record actual delivery fields separately after setup. Enter source and allocation date in the planning worksheet. You can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
 
 Download weekly sheets exports all archived weeks and the saved active week in one Excel file. Close each week manually. Only pending quantities roll forward, with original source and allocation date. STS and delivery dates remain with the closed week. The new sheet has the same columns. Download draft provides the simpler planning report.
 

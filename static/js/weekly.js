@@ -30,7 +30,7 @@
  }
  function filtered(){
   const area=el('weekArea').value,branch=el('weekBranch').value,status=el('weekStatus').value,q=el('weekSearch').value.trim().toLowerCase();
-  return view.rows.filter(r=>(!el("weekSource").value||el("weekSource").value===(r.source||"Unassigned"))&&(!area||r.area===area)&&(!branch||r.branch===branch)&&(!status||(status==='open'?r.pending>0:r.status===status))&&[r.model,r.brand,r.branch,r.area,r.sts].some(v=>String(v||'').toLowerCase().includes(q)));
+  return view.rows.filter(r=>(!el("weekSource").value||el("weekSource").value===(r.source||"Unassigned"))&&(!area||r.area===area)&&(!branch||r.branch===branch)&&(!status||(status==='priority'?r.priority:status==='open'?r.pending>0:r.status===status))&&[r.model,r.brand,r.branch,r.area,r.sts].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>Number(!!b.priority)-Number(!!a.priority));
  }
  function cards(rows){
   const total=k=>rows.reduce((n,r)=>n+r[k],0),qty=total('quantity'),done=total('delivered'),carry=total('carried');
@@ -78,7 +78,7 @@
    const history=(r.updates||[]).slice().reverse().map(x=>'<p>'+esc(new Date(x.at).toLocaleString())+' · '+esc(x.user||'Warehouse')+' · '+x.previous+' → '+x.delivered+' '+esc(x.note)+'</p>').join('');
    const field=(k,label,kind='text')=>editable&&(!window.scmWarehouse||k!=='branch_comment')?`<input type="${kind}" data-field="${k}" aria-label="${label}" maxlength="${k==='sts'?200:500}" value="${esc(v[k])}">`:esc(r[k]||'—');
    const delta=r.delivery_date&&r.allocation_date?(Date.parse(r.delivery_date)-Date.parse(r.allocation_date))/86400000:null;
-   return `<tr data-key="${esc(r.key)}"><td>${planner?'<button type="button" class="edit-week-line">Edit</button>':''}<strong>${esc(r.model)}</strong>${r.carried?'<small>'+esc(r.carried)+' carried</small>':''}</td><td>${esc(r.brand||'—')}</td>
+   return `<tr data-priority="${!!r.priority}" data-key="${esc(r.key)}"><td>${planner?'<button type="button" class="edit-week-line">Edit</button>':''}${r.priority?'<mark class="rushFlag">★ Priority Allocation</mark> ':''}<strong>${esc(r.model)}</strong>${r.carried?'<small>'+esc(r.carried)+' carried</small>':''}</td><td>${esc(r.brand||'—')}</td>
    <td>${esc(r.class||'—')}</td><td>${esc(r.inventory??'—')}</td><td>${esc(r.doi??'—')}</td><td>${esc(r.stock_status||'—')}</td><td>${r.quantity}</td>
    <td>${editable?'<input aria-label="Actual transfer '+esc(r.branch+' '+r.model)+'" type="number" min="0" step="1" max="'+r.quantity+'" value="'+esc(v.delivered)+'">':r.delivered}</td>
    <td>${r.pending}</td><td><span class="warehouse-tag" data-location="${esc(r.source)}">${esc(r.source||'Unassigned')}</span></td><td>${esc(r.branch)}</td><td>${esc(r.area||'—')}</td><td>${esc(r.remarks)}</td>

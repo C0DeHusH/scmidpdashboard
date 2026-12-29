@@ -75,6 +75,12 @@
         result.hidden=false;result.className='unified-import-result is-error';
         result.innerHTML=`<b>Refresh stopped safely.</b><span>${escapeHtml(detail)}</span>`;return
       }
+      if(data.duplicate){
+        busy=false;submit.disabled=false;submit.textContent='Import All Data';
+        setProgress(100,'Duplicate file detected',data.message);
+        result.hidden=false;result.className='unified-import-result is-success';
+        result.textContent=data.message;return;
+      }
       const a=data.modules?.aging||{};const k=data.modules?.kpi||{};const warnings=Array.isArray(data.warnings)?data.warnings:[];const persistence=data.persistence||{};
       const persistenceNote=persistence.mode==='runtime-fallback'?' · Runtime mode':(persistence.mode==='durable-cloud'?' · Cloud-synced':'');
       const kpiNote=` · KPI YTD ${Number(k.ytd_periods||0)} / Weekly ${Number(k.weekly_periods||0)}`;

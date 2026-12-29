@@ -13,6 +13,7 @@ import math
 import os
 import shutil
 import json
+import hashlib
 import secrets
 import socket
 import tempfile
@@ -32,7 +33,7 @@ from dashboard.cloud_state import VercelBlobState
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
-APP_VERSION = "2.60.0"
+APP_VERSION = "2.62.0"
 IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 # Vercel's deployed project filesystem is read-only except for the function's
@@ -779,7 +780,7 @@ def admin_print_management():
 def _weekly_response(plan,refs):
     current=weekly.active(plan,refs,_now_local().date())
     history=[dict(week_start=h['week_start'],closed_at=h['closed_at']) for h in reversed(plan.get('history',[]))]
-    return {**current,'edit_revision':weekly.edit_revision(current),'revision':branch_allocation.revision(plan),'history':history,
+    return {**current,'import_signatures':plan.get('import_signatures',[]) if g.admin else [],'edit_revision':weekly.edit_revision(current),'revision':branch_allocation.revision(plan),'history':history,
             'locked':bool(plan.get('week_start') and (plan['rows'] or history))}
 
 
@@ -867,6 +868,15 @@ def _weekly_write(action):
                     if row['source'] and row['source'] not in sources and row['source']!=existing.get(row['key']):
                         raise ValueError('Select a valid Source Location.')
                 plan=weekly.edit(plan,current,rows,week)
+                if 'import_signatures' in payload:
+                    signatures=payload['import_signatures']
+                    if not isinstance(signatures,list) or len(signatures)>10000 or any(
+                            not isinstance(x,str) or len(x)!=64 or any(c not in '0123456789abcdef' for c in x)
+                            for x in signatures):
+                        raise ValueError("Invalid upload history. Reload the saved plan.")
+                    plan['import_signatures']=sorted(set(signatures)) if rows else []
+                if not rows:
+                    plan.pop('import_signatures',None)
             elif action=='delivery':
                 plan=weekly.deliver(plan,current,payload.get('changes'),stamp,g.username,g.role)
             else:
@@ -920,12 +930,12 @@ def initial_distribution():
         tmp=_save_temp_upload(request.files['file'],prefix='distribution_',allowed_extensions={'.xlsx'})
         refs=branch_allocation.catalog(store.raw_records)
         week,items=monitor.distribution(tmp,request.form.get('week_start'))
-        for r,normalized in zip(items,branch_allocation.normalize_rows(items,refs)):r.update(normalized)
+        for r,normalized in zip(items,branch_allocation.normalize_rows(items,refs,infer=True)):r.update(normalized)
         with _allocation_lock:
             plan=branch_allocation.load_plan(ALLOCATION_PLAN)
             if plan['rows'] or plan.get('history') or request.form.get('revision')!=branch_allocation.revision(plan):
                 return jsonify(error='Only an empty installation can initialize historical transfer figures.'),409
-            plan.update(rows=items,week_start=week,initialized_by=g.username,saved_at=_now_local().isoformat())
+            plan.update(import_signatures=[branch_allocation.import_signature(items),hashlib.sha256(tmp.read_bytes()).hexdigest()],rows=items,week_start=week,initialized_by=g.username,saved_at=_now_local().isoformat())
             result=_weekly_response(plan,refs)
             _persist_small_state(ALLOCATION_PLAN,branch_allocation.save_plan(ALLOCATION_PLAN,plan))
         return jsonify(**result)
@@ -937,6 +947,13 @@ def initial_distribution():
 
 @app.post("/api/allocation/import")
 def api_allocation_import():
+    if request.is_json:
+        try:
+            refs = branch_allocation.catalog(store.raw_records)
+            rows = branch_allocation.normalize_rows([_json_payload()], refs, infer=True)
+            return jsonify(rows=branch_allocation.enrich(rows, refs))
+        except ValueError as exc:
+            return jsonify(error=str(exc)),400
     uploaded = request.files.get("file")
     if not uploaded:
         return jsonify({"error": "Select an allocation workbook or CSV file."}), 400
@@ -944,6 +961,9 @@ def api_allocation_import():
     try:
         tmp = _save_temp_upload(uploaded, prefix="branch_allocation_", allowed_extensions={".xlsx", ".xlsm", ".csv"})
         refs = branch_allocation.catalog(store.raw_records)
+        def preview(rows,distribution=False):
+            return jsonify(distribution=distribution,rows=branch_allocation.enrich(rows,refs),
+                           signatures=[hashlib.sha256(tmp.read_bytes()).hexdigest(),branch_allocation.import_signature(rows)])
         if tmp.suffix.lower() in ('.xlsx','.xlsm'):
             from openpyxl import load_workbook
             book=load_workbook(tmp,read_only=True,data_only=True)
@@ -953,10 +973,10 @@ def api_allocation_import():
                 book.close()
             if distribution:
                 _,items=monitor.distribution(tmp,weekly.monday(_now_local().date()))
-                rows=branch_allocation.normalize_rows(items,refs)
-                return jsonify(distribution=True,rows=branch_allocation.enrich(rows,refs))
+                rows=branch_allocation.normalize_rows(items,refs,infer=True)
+                return preview(rows,True)
         rows = branch_allocation.read_import(tmp, refs)
-        return jsonify({"rows": branch_allocation.enrich(rows, refs)})
+        return preview(rows)
     except Exception as exc:
         return jsonify({"error": f"Allocation import failed: {exc}"}), 400
     finally:
@@ -1103,6 +1123,10 @@ def unified_import():
             return fail("The selected file is not a valid .xlsx workbook. Re-save it as Excel Workbook (*.xlsx) and retry.")
 
         with _import_lock:
+            if ACTIVE_IMPORT.exists() and ACTIVE_IMPORT.stat().st_size == tmp.stat().st_size:
+                import filecmp
+                if filecmp.cmp(tmp, ACTIVE_IMPORT, shallow=False):
+                    return jsonify(duplicate=True, message="Duplicate file. This workbook is already active. One copy was retained and no data changed.")
             token = reference.replace(":", "-")
             active_backup = UPLOAD_DIR / f".active_import_backup_{token}.xlsx"
             aging_backup = AGING_DB_PATH.with_name(f".aging_backup_{token}.db")

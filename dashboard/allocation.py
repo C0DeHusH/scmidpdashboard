@@ -65,11 +65,32 @@ def catalog(records):
     return result
 
 
-def normalize_rows(rows, references):
+def import_signature(rows):
+    """Compare planned quantities and attributes independent of row order and random IDs."""
+    fields = ("branch","model","brand","source","allocation_date","quantity","area","class","priority","remarks")
+    return revision(sorted([[clean(r.get(k)).casefold() for k in fields] for r in rows]))
+
+
+def priority(value):
+    token = clean(value).lower()
+    if token in ("yes","y","true","1","high","priority","priority allocation","★ priority allocation","urgent","rush"):
+        return True
+    if token in ("","normal","standard","no","false","0","n"):
+        return False
+    raise ValueError("Use Priority or Normal in the Priority column.")
+
+
+def normalize_rows(rows, references, infer=False):
     if not isinstance(rows, list) or len(rows) > 20000:
         raise ValueError("Allocation requires a list of at most 20,000 rows.")
     by_pair = defaultdict(list)
+    areas, brands, branches, models = defaultdict(set), defaultdict(set), {}, {}
     for ref in references.values():
+        if infer:
+            b, m = ref["branch"].upper(), ref["model"].upper()
+            branches[b], models[m] = ref["branch"], ref["model"]
+            if ref["area"]: areas[b].add(ref["area"])
+            if ref["brand"]: brands[m].add(ref["brand"])
         by_pair[key(ref["branch"], ref["model"])].append(ref)
     out, seen = [], set()
     for i, row in enumerate(rows, 1):
@@ -96,6 +117,16 @@ def normalize_rows(rows, references):
             ref = options[0] if options else None
         if ref:
             branch, model, brand = ref["branch"], ref["model"], ref["brand"]
+        elif infer:
+            branch = branches.get(branch.upper(), branch)
+            model = models.get(model.upper(), model)
+            choices = brands[model.upper()]
+            if not brand and len(choices) == 1:
+                brand = next(iter(choices))
+            if not brand and len(choices) > 1:
+                raise ValueError(f"Line {i}: specify Brand for {model}.")
+            if not area and len(areas[branch.upper()]) == 1:
+                area = next(iter(areas[branch.upper()]))
         k = key(branch, model, brand)
         line_id=clean(row.get('line_id'))
         if line_id:
@@ -104,7 +135,7 @@ def normalize_rows(rows, references):
         if k in seen:
             raise ValueError(f"Line {i}: duplicate branch/model/brand ({branch} / {model}). Combine quantities into one line.")
         seen.add(k)
-        out.append({"key": k, **({"area": area} if area else {}), "branch": branch, "model": model, "brand": brand,
+        out.append({"key": k, "priority": priority(row.get("priority")), **({"area": area} if area else {}), "branch": branch, "model": model, "brand": brand,
                     "class": cls, "quantity": int(qty), "remarks": remarks,
                     "source":source_name(row.get("source")),"allocation_date":allocation_date(row.get("allocation_date"), i),
                     **({"line_id":line_id} if line_id else {})})
@@ -182,9 +213,11 @@ def read_import(path, references):
         "branch": {"branch", "branch name", "retail branch"},
         "area": {"area","area name","branch area"},
         "brand": {"brand"}, "class": {"class", "classification", "abc class"},
+        "suggestion": {"suggested transfer"},
         "quantity": {"quantity", "qty", "allocation", "allocated qty", "allocated quantity"},
         "source": {"source location","source","from (source location)","from","warehouse"},
         "allocation_date": {"allocation date", "allocationdate", "date allocated"},
+        "priority": {"priority","priority allocation","urgent","rush"},
         "remarks": {"remarks", "remark", "notes", "note"},
     }
     workbook = None
@@ -194,7 +227,7 @@ def read_import(path, references):
                 sheets = [list(csv.reader(f))]
         else:
             workbook = load_workbook(path, read_only=True, data_only=True)
-            sheets = (ws.values for ws in workbook)
+            sheets = (ws.values for ws in sorted(workbook, key=lambda w: {"allocation":0, "raw":1}.get(w.title.strip().lower(),2)))
         for sheet in sheets:
             iterator = iter(sheet)
             mapping = None
@@ -208,6 +241,8 @@ def read_import(path, references):
                     for field, names in aliases.items():
                         if h in names and field not in found:
                             found[field] = col
+                if "quantity" not in found and "suggestion" in found:
+                    found["quantity"] = found["suggestion"]
                 if {"model", "branch", "quantity"} <= found.keys():
                     mapping = found
                     break
@@ -216,6 +251,13 @@ def read_import(path, references):
             raw = []
             for row in iterator:
                 record = {field: row[col] if col < len(row) else None for field, col in mapping.items()}
+                if mapping.get("suggestion") == mapping["quantity"]:
+                    number = finite_number(record["quantity"])
+                    if number is None or number <= 0:
+                        continue
+                    record["quantity"] = math.ceil(number)
+                    if clean(record.get("class")).upper().replace("CLASS ", "") not in ("A","B","C"):
+                        record["class"] = ""
                 if any(clean(v) for v in record.values()):
                     raw.append(record)
                     if len(raw) > 20000:
@@ -223,20 +265,14 @@ def read_import(path, references):
             if not raw:
                 raise ValueError("The allocation file contains no allocation rows.")
             locations = source_locations()
-            pairs = {}
             for i,record in enumerate(raw,1):
                 src=source_name(record.get("source"))
                 if src and src not in locations:
                     raise ValueError(f"Line {i}: unknown Source Location. Choose {', '.join(locations)}.")
                 record["source"]=src
-                pair=key(record.get("branch"),record.get("model"),record.get("brand"))
-                seen=pairs.setdefault(pair,set())
-                if seen and src and src not in seen and "" not in seen:
-                    record["line_id"]=secrets.token_hex(10)
-                elif src in seen:
-                    raise ValueError(f"Line {i}: duplicate model, branch and source. Combine matching quantities.")
-                seen.add(src)
-            return normalize_rows(raw, references)
+                # Keep each input line identifiable until the planner previews its merge policy.
+                record["line_id"]=secrets.token_hex(10)
+            return normalize_rows(raw, references, infer=True)
     finally:
         if workbook:
             workbook.close()
@@ -272,7 +308,10 @@ def build_xlsx(rows=None, week_start=""):
     if rows is None:
         from openpyxl.worksheet.datavalidation import DataValidation
         from openpyxl.comments import Comment
-        _write_rows(ws, headers + ["Area"], [], widths + [21])
+        _write_rows(ws, headers + ["Area","Priority"], [], widths + [21,24])
+        pr = DataValidation(type="list", formula1='"Normal,Priority Allocation"', allow_blank=True, showErrorMessage=True)
+        ws.add_data_validation(pr)
+        pr.add("J2:J1048576")
         ws["I1"].comment = Comment("Optional. Enter the destination branch area, e.g. AREA III-A. Leave blank to use a matching SCM record.", "SCM")
         ws["I1"].fill = PatternFill("solid", fgColor="00665F")
         ws["G1"].comment = Comment("Enter the original allocation date as an Excel date or YYYY-MM-DD. Optional for legacy records.", "SCM")
@@ -284,12 +323,15 @@ def build_xlsx(rows=None, week_start=""):
         ws.add_data_validation(rule)
         rule.add("G2:G1048576")
     else:
-        headers += ["Area", "Stock Status", "Branch Inventory", "Suggested Transfer", "Current DoI", "Projected DoI", "Data Match"]
-        widths += [17, 20, 16, 17, 14, 14, 17]
+        headers += ["Area", "Stock Status", "Branch Inventory", "Suggested Transfer", "Current DoI", "Projected DoI", "Data Match", "Priority"]
+        widths += [17, 20, 16, 17, 14, 14, 17, 24]
         _write_rows(ws, headers, [[r["model"], r["branch"], r["class"], r["quantity"], r["remarks"], r["brand"], date.fromisoformat(r["allocation_date"]) if r.get("allocation_date") else None, r.get("source",""), r.get("area"),
                                   r.get("stock_status"), r.get("inventory"), r.get("suggested_transfer"),
-                                  r.get("doi"), r.get("projected_doi"), "Matched" if r["matched"] else "Unmatched"]
+                                  r.get("doi"), r.get("projected_doi"), "Matched" if r["matched"] else "Unmatched", "Priority Allocation" if r.get("priority") else "Normal"]
                                  for r in rows], widths)
+        for i,r in enumerate(rows,2):
+            if r.get("priority"):
+                ws.cell(i,16).fill = PatternFill("solid", fgColor="FFDA74")
         summary = wb.create_sheet("Area Summary")
         groups = defaultdict(lambda: [0, set(), 0])
         for r in rows:

@@ -14,15 +14,16 @@
     <div class="allocation-actions planner-toolbar">
       <button type="button" id="allocationSave" class="allocation-primary">Save Plan</button>
       <button type="button" id="allocationExport">Download draft</button>
-      <a href="/api/allocation/template">Download template · Area included</a>
+      <a href="/api/allocation/template">Download template · Area &amp; Priority</a>
       <label class="allocation-week">Import mode<select id="allocationImportMode"><option value="add">Add new units to draft</option><option value="replace">Replace with full totals</option></select></label>
-      <input id="allocationFile" type="file" accept=".xlsx,.xlsm,.csv" class="allocation-file">
-      <label class="allocation-import-label" for="allocationFile">Import Allocation</label>
+      <label class="allocation-week">Duplicates<select id="duplicateMode"><option value="merge">Merge matching rows</option><option value="separate">Keep separate</option></select></label>
+      <input id="allocationFile" type="file" multiple accept=".xlsx,.xlsm,.csv" class="allocation-file">
+      <label class="allocation-import-label" for="allocationFile">Import Allocation Files</label>
       <button type="button" id="allocationReload">Reload Saved Plan</button>
     </div>
     <div id="allocationMessage" role="status" aria-live="polite" class="allocation-message">Opening this tab loads your saved plan.</div>
     <div id="allocationCards" class="allocation-cards" aria-live="polite"></div>
-    <div class="allocation-note">Planning only · Suggested Transfer is imported from the SCM workbook. Verify physical warehouse availability before executing transfers. No inventory or STS is posted.</div>
+    <div class="allocation-note">Matching branch, model, brand, source, date and priority quantities are added together. Tracked lines stay separate. Use Replace for a complete revised file. Suggested quantities come from the Raw sheet. Verify physical warehouse availability before executing transfers. No inventory or STS is posted.</div>
   </section>
 
   <section id="worksheetPanel" class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
@@ -35,12 +36,13 @@
       <label>Brand<select id="allocationBrand"><option value="">All Brands</option></select></label>
       <label>Class<select id="allocationClass"><option value="">All Classes</option><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option></select></label>
       <label>Stock status<select id="allocationStatus"><option value="">All Statuses</option></select></label>
-      <label>View<select id="allocationView"><option value="suggested">Suggested or allocated</option><option value="allocated">Allocated only</option><option value="unmatched">Unmatched allocations</option><option value="all">All branch models</option></select></label>
+      <label>View<select id="allocationView"><option value="all">All models · any stock status</option><option value="suggested">Suggested or allocated</option><option value="priority">Priority only</option><option value="allocated">Allocated only</option><option value="unmatched">Unmatched allocations</option></select></label>
       <label class="allocation-search">Search model, branch or area<input id="allocationSearch" type="search" placeholder="Model, branch or area"></label>
     </div>
     <div class="allocation-actions allocation-filter-actions">
       <button type="button" id="worksheetMax" class="expandTable">Maximize table</button>
       <button id="allocationReset" type="button">Reset Filters</button>
+      <button type="button" class="allocation-primary" id="newAllocation">+ Add New Model</button>
       <button id="allocationUseSuggested" type="button">Use Suggested Qty for Filtered Rows</button>
       <span id="allocationScope" aria-live="polite"></span>
     </div>
@@ -55,14 +57,31 @@
   </div>
 </main>
 
+<dialog id="duplicateFile" class="staff-dialog" aria-labelledby="duplicateTitle">
+ <form method="dialog">
+  <header><small>ALLOCATION IMPORT</small><h2 id="duplicateTitle">Duplicate file detected</h2><p id="duplicateName"></p></header>
+  <div class="staff-fields">
+    <p id="duplicateDetails"></p>
+    <p>Keep one copy to avoid counting the same units twice. Merge adds another copy of the quantities.</p>
+    <footer><button value="cancel">Cancel</button><button value="merge">Merge quantities</button><button value="one" autofocus>Keep one copy</button></footer>
+  </div>
+ </form>
+</dialog>
 <dialog id="lineEditor" class="staff-dialog" aria-labelledby="lineTitle">
  <form id="lineForm">
   <header><small>WEEKLY ALLOCATION</small><h2 id="lineTitle">Edit allocation</h2><p id="lineIdentity"></p></header>
   <div class="staff-fields">
    <div id="lineInputs">
+    <div id="newFields" hidden>
+     <label>Branch<select id="newBranch" required disabled></select></label>
+     <label id="customBranchLabel" hidden>New branch name<input id="customBranch" maxlength="250" disabled required></label>
+     <label>Model<input id="newModel" list="rawModels" maxlength="250" required disabled></label><datalist id="rawModels"></datalist>
+     <div class="line-pair"><label>Brand<input id="newBrand" list="rawBrands" maxlength="250"></label><label>Area<input id="newArea" maxlength="100"></label></div><datalist id="rawBrands"></datalist>
+    </div>
     <label>Source Location<select id="lineSource"></select></label>
     <div class="line-pair"><label>Allocation Date<input type="date" id="lineDate"></label>
     <label>Allocation Qty<input type="number" id="lineQty" min="1" max="1000000" step="1" required></label></div>
+    <label>Priority<select id="linePriority"><option value="normal">Normal</option><option value="priority">★ Priority Allocation</option></select></label>
     <label>Remarks<textarea rows="2" maxlength="1000" id="lineRemarks"></textarea></label>
    </div>
    <p id="lineInfo"></p><p role="alert" id="lineError"></p>

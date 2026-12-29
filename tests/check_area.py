@@ -15,7 +15,7 @@ def run():
         path = Path(tmp) / 'allocation.xlsx'
         wb = load_workbook(BytesIO(a.build_xlsx()))
         sheet = wb.active
-        assert [c.value for c in sheet[1]][6:] == ['Allocation Date','Source Location','Area']
+        assert [c.value for c in sheet[1]][6:] == ['Allocation Date','Source Location','Area','Priority']
         sheet.append(['Test','Tupi','A',6,'','Demo','2026-12-28','GREATWALL','Area V'])
         sheet.append(['Other','Sample','A',7,'','Demo','2026-12-28','GENSAN','Area VI'])
         wb.save(path)

@@ -1,4 +1,4 @@
-dialog.staff-dialog#lineEditor{margin:auto;max-height:94dvh;width:min(420px,94vw);padding:0;overflow:auto;border:1px solid var(--border);border-radius:20px;box-shadow:0 24px 70px #07193650;background:var(--surface,#fff);color:var(--text,#132c49)}
+dialog.staff-dialog#duplicateFile,dialog.staff-dialog#lineEditor{margin:auto;max-height:94dvh;width:min(420px,94vw);padding:0;overflow:auto;border:1px solid var(--border);border-radius:20px;box-shadow:0 24px 70px #07193650;background:var(--surface,#fff);color:var(--text,#132c49)}
 dialog.staff-dialog::backdrop{background:#04172c99!important;backdrop-filter:blur(4px)}
 dialog.staff-dialog header{background:linear-gradient(110deg,#102750,#174985);border-bottom:3px solid #438ef6;padding:22px 24px;overflow-wrap:anywhere}
 dialog.staff-dialog header small{font-size:10px;font-weight:800;letter-spacing:.16em;color:#a8d6ff!important}
@@ -78,3 +78,9 @@ html[data-theme=light] .age-pair a{color:#144fb1}
 .age-pair i{display:block;height:4px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--fill),#8296ac30 var(--fill))}
 @media(max-width:1240px){.age-pair{grid-template-columns:1fr}.age-totals{grid-template-columns:1fr 1fr}}
 @media(max-width:540px){.age-overview article{padding:10px}.age-totals article:nth-child(3){grid-column:1/-1;grid-row:2}.age-totals article:last-child{grid-column:1/-1}}
+
+#customBranchLabel[hidden]{display:none!important}
+#duplicateFile .staff-fields p{font-size:14px;line-height:1.55;margin-bottom:14px}
+#duplicateFile footer{flex-wrap:wrap}
+#duplicateFile footer button[value=merge]{background:#fff1d0!important;color:#7b3f00!important}
+#duplicateFile footer button[value=cancel]{background:transparent!important;color:inherit!important}

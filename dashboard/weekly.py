@@ -24,7 +24,7 @@ def active(plan,refs,today):
 
 def edit_revision(current):
     """Ignore Warehouse activity only. Changes to the plan or week invalidate edits."""
-    fields=('key','area','quantity','remarks','source','allocation_date','class','carried')
+    fields=('key','area','quantity','priority','remarks','source','allocation_date','class','carried')
     return a.revision([current['week_start'],[[r.get(k) for k in fields] for r in current['rows']]])
 
 def edit(plan,current,rows,week):
@@ -95,7 +95,7 @@ def close(plan,current,stamp):
     rows=[]
     for r in current['rows']:
         if r['pending']:
-            rows.append({**{k:r[k] for k in ('key','branch','brand','model','class','remarks','source','line_id','allocation_date','area') if k in r},
+            rows.append({**{k:r[k] for k in ('key','branch','brand','model','class','priority','remarks','source','line_id','allocation_date','area') if k in r},
                          'quantity':r['pending'],'carried':r['pending'],'delivered':0,
                          **({'snapshot':{'area':r.get('area','')}} if not r.get('matched') else {})})
     return {'week_start':next_week,'rows':rows,'history':history+[{**current,'closed_at':stamp}]}
