@@ -8,7 +8,7 @@
   <div id="allocationPlanner" class="space-y-5" hidden>
   <section class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
     <div class="allocation-heading">
-      <div><h2>Edit weekly allocations</h2><p>Enter total quantities including carried units. Save before archiving.</p></div>
+      <div><h2>Update weekly allocations</h2><p>Enter total quantities including carried units. Save before archiving.</p></div>
       <label class="allocation-week">Week starting <input id="allocationWeek" type="date"></label>
     </div>
     <div class="allocation-actions planner-toolbar">
@@ -30,6 +30,11 @@
     <div class="allocation-heading">
       <div><h2>Allocation Worksheet</h2><p>Choose a source warehouse, enter quantities, then save the plan.</p></div>
     </div>
+    <aside class="raw-legend" aria-label="Raw sheet lookup legend">
+     <div><b>Branch → Area</b><p><span class="lookup ok">Matched</span> The branch belongs to the displayed area in Raw. <span class="lookup check">Check area</span> The area differs or is missing.</p></div>
+     <div><b>Model → Branch</b><p><span class="lookup ok">Matched</span> Raw lists this model and brand at the branch. <span class="lookup new">New to branch</span> Raw lists the model elsewhere.</p></div>
+     <p><b>Lookup legend</b> · New model or new branch means it is absent from Raw. Check brand means the model is listed under a different brand. You can still allocate units. A dash means data is unavailable.</p>
+    </aside>
     <div class="allocation-filters">
       <label>Area<select id="allocationArea"><option value="">All Areas</option></select></label>
       <label>Branch<select id="allocationBranch"><option value="">All Branches</option></select></label>
@@ -48,8 +53,8 @@
     </div>
     <div class="allocation-table-scroll">
       <table class="allocation-table">
-        <thead><tr><th>Area / Branch</th><th>Model</th><th>Brand</th><th>Class</th><th>Stock Status</th><th>3 Mo. Sales</th><th>Branch Inv.</th><th>Current DoI</th><th>Suggested Qty</th><th>Source Location</th><th>Allocation date</th><th>Allocation Qty</th><th>Projected DoI</th><th>Remarks</th><th class="line-tools">Actions</th></tr></thead>
-        <tbody id="allocationRows"><tr><td colspan="14">Loading allocation data…</td></tr></tbody>
+        <thead><tr><th class="line-tools">Actions</th><th>Area</th><th>Branch</th><th>Model</th><th>Brand</th><th>Class</th><th>Stock Status</th><th>3 Mo. Sales</th><th>Branch Inv.</th><th>Current DoI</th><th>Suggested Qty</th><th>Source Location</th><th>Allocation date</th><th>Allocation Qty</th><th>Projected DoI</th><th>Remarks</th></tr></thead>
+        <tbody id="allocationRows"><tr><td colspan="16">Loading allocation data…</td></tr></tbody>
       </table>
     </div>
     <div class="allocation-pagination"><button id="allocationPrev" type="button">Previous</button><span id="allocationPage" aria-live="polite"></span><button id="allocationNext" type="button">Next</button></div>
@@ -69,7 +74,7 @@
 </dialog>
 <dialog id="lineEditor" class="staff-dialog" aria-labelledby="lineTitle">
  <form id="lineForm">
-  <header><small>WEEKLY ALLOCATION</small><h2 id="lineTitle">Edit allocation</h2><p id="lineIdentity"></p></header>
+  <header><small>WEEKLY ALLOCATION</small><h2 id="lineTitle">Update allocation</h2><p id="lineIdentity"></p></header>
   <div class="staff-fields">
    <div id="lineInputs">
     <div id="newFields" hidden>

@@ -17,7 +17,7 @@ dialog.staff-dialog header p{color:#dceaff!important;font-size:13px}
 #lineError{color:#dc4545;font-size:13px;line-height:1.5}
 #lineInputs[hidden]{display:none!important}
 #weeklyPanel input[aria-invalid=true]{border:2px solid #dc374b!important;outline:2px solid #dc374b25}
-#worksheetPanel .line-tools{position:sticky;right:0;min-width:136px;white-space:nowrap;background:var(--surface,#fff);box-shadow:-3px 0 6px #0b244711;text-align:center;z-index:1}
+#worksheetPanel .line-tools{position:sticky;left:0;min-width:136px;white-space:nowrap;background:var(--surface,#fff);box-shadow:3px 0 6px #0b244711;text-align:center;z-index:1}
 #worksheetPanel th.line-tools{z-index:4}
 .line-tools button{padding:6px 9px;color:var(--sky,#2054a3);background:var(--sky-bg,#e1efff);border-radius:7px;font-weight:700;font-size:12px}
 .line-tools button[data-action=delete]{margin-left:5px;background:#ffeaed;color:#a01f34}
@@ -32,7 +32,7 @@ dialog.staff-dialog header p{color:#dceaff!important;font-size:13px}
 #allocationPlanner .allocation-week{margin:0;min-width:0;max-width:100%;gap:6px}
 #allocationPlanner .allocation-heading .allocation-week{width:174px}
 #allocationPlanner .planner-toolbar .allocation-week{width:220px}
-#weekBody .edit-week-line{float:right;margin:0 0 3px 6px;padding:4px 10px;border:1px solid #5385db;border-radius:6px;background:#2055bd;color:white;font-weight:700;font-size:12px}
+#weekBody .edit-week-line{display:block;margin:5px 0 0;padding:4px 10px;border:1px solid #5385db;border-radius:6px;background:#2055bd;color:white;font-weight:700;font-size:12px}
 #weekBody .edit-week-line:hover{background:#17449c}
 @media(max-width:680px){
  #allocationPlanner .planner-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -84,3 +84,17 @@ html[data-theme=light] .age-pair a{color:#144fb1}
 #duplicateFile footer{flex-wrap:wrap}
 #duplicateFile footer button[value=merge]{background:#fff1d0!important;color:#7b3f00!important}
 #duplicateFile footer button[value=cancel]{background:transparent!important;color:inherit!important}
+
+.raw-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:10px 24px;padding:14px 16px;margin:12px 0 16px;border:1px solid var(--alloc-border,#93a9c6);border-radius:12px;font-size:13px;line-height:1.65}
+.raw-legend>p{grid-column:1/-1}
+.raw-legend b{font-size:14px}
+#worksheetPanel .lookup{display:inline-block;font-size:11px;font-weight:750;line-height:1.4;border-radius:5px;padding:3px 7px;white-space:nowrap}
+#worksheetPanel td .lookup{display:block;margin-top:4px;width:fit-content}
+#worksheetPanel .lookup.ok{background:#d6f5e8;color:#085c43}
+#worksheetPanel .lookup.new{background:#dceaff;color:#143f89}
+#worksheetPanel .lookup.check{background:#ffeab8;color:#7c4004}
+#worksheetPanel .allocation-table td:nth-child(2){min-width:118px}
+#worksheetPanel .allocation-table td:nth-child(4){min-width:166px}
+#worksheetPanel .line-tools button[data-action=edit]{background:#2055bd;color:white}
+#worksheetPanel .allocation-table tr[data-unmatched=true] td:first-child{border-left:none}
+#worksheetPanel .allocation-table td:nth-child(6),#worksheetPanel .allocation-table td:nth-child(7){text-align:left}

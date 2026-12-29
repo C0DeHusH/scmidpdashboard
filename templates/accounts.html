@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ 'Sign in' if login else 'Accounts' }} · SCM IDP Control Tower</title>
+<title>{{ 'Sign in' if login else 'Change password' if changing else 'Accounts' }} · SCM IDP Control Tower</title>
 <script>
 (() => {
  const media=window.matchMedia('(prefers-color-scheme: light)');
@@ -22,8 +22,8 @@ main{max-width:930px;margin:5vh auto;padding:18px}main.login{max-width:450px;mar
 header,summary,.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:22px}
 strong{letter-spacing:1.3px;font-size:12px}h1{margin:0;font-size:28px}p,small{color:#50657d}a{color:#1354ab}
 details,article{background:white;border:1px solid #d6dfe9;border-radius:14px;margin:12px 0;box-shadow:0 4px 14px #182c5106}
-summary{cursor:pointer;padding:18px;font-weight:650;overflow-wrap:anywhere}summary:after{content:'Edit';margin-left:auto;color:#1455ab}
-details[open] summary:after{content:'Close'}details:first-of-type summary:after{content:'+'}details[open]:first-of-type summary:after{content:'−'}
+summary{cursor:pointer;padding:18px;font-weight:650;overflow-wrap:anywhere}summary:after{content:'Update';order:-1;color:#1455ab}
+details[open] summary:after{content:'Close'}details:first-of-type > summary:after{content:'+'}details[open]:first-of-type > summary:after{content:'−'}
 article,.edit{padding:24px;border-top:4px solid #1d5faf}.edit{border-top:1px solid #d6dfe9}
 label{display:block;font-weight:600;font-size:14px}input:not([type=checkbox]),select,button{font:inherit;padding:11px;border:1px solid #bbc9dc;border-radius:8px;width:100%;margin:6px 0 16px}
 button{color:white;background:#1658bd;cursor:pointer;font-weight:650;border:none;margin:12px 0 0}
@@ -48,7 +48,7 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 [data-theme=dark] .bad{color:#ffabb5}
 [data-theme=dark] button{background:#2062c8}
 :focus-visible{outline:3px solid #579cfc;outline-offset:2px}
-</style></head><body><main class="{{'login' if login}}">
+</style></head><body><main class="{{'login' if login or changing}}">
 <header><strong>SCM IDP CONTROL TOWER</strong>{% if not login %}<a href="/">Back to workspace</a>{% endif %}</header>
 {% if error %}<p role="alert" class="bad">{{ error }}</p>{% endif %}
 {% if setup_error %}
@@ -56,13 +56,24 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 <p role="alert" class="bad">{{ setup_error }}</p>
 <p>In Vercel, check your project’s environment variables and private Blob storage connection. After saving any changes, redeploy the application.</p>
 <a href="/login">Retry sign-in</a> · <a href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel Dashboard</a></article>
+{% elif changing %}
+<article><h1>Change password</h1><p>Signed in as <b>{{g.username}}</b>. Changing your password signs you out on all devices.</p>
+<form method="post">
+<input type="hidden" name="username" autocomplete="username" value="{{g.username}}">
+<label>Current password<input type="password" name="current_password" autocomplete="current-password" required maxlength="128" autofocus></label>
+<label>New password<input type="password" name="new_password" autocomplete="new-password" required minlength="4" maxlength="128"></label>
+<label>Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" required minlength="4" maxlength="128"></label>
+<button>Update password</button></form></article>
 {% elif login %}
+{% if request.args.changed %}<p role="status" class="ok">Password updated. Please sign in again.</p>{% endif %}
 <article><h1>Sign in</h1><p>Sign in with your assigned account.</p>
 <form method="post"><label>Username<input name="username" autocomplete="username" required autofocus maxlength="40"></label>
 <label>Password<input name="password" type="password" minlength="4" autocomplete="current-password" required maxlength="128"></label>
-<button>Sign in</button></form>{% if public_enabled %}<p><a href="/">Continue as guest</a></p>{% endif %}</article>
+<button>Sign in</button></form><p>Forgot your password? Contact your SCM administrator for a reset.</p>{% if public_enabled %}<p><a href="/">Continue as guest</a></p>{% endif %}</article>
 {% else %}
 <h1>Accounts</h1>
+<a href="/change-password">Change my password</a>
+{% if request.args.reset %}<p class="ok" role="status">Password reset for {{request.args.reset}}. All sessions for this account have ended.</p>{% endif %}
 <p>Administrators manage accounts, imports and resets. Staff can view assigned modules and update deliveries only when Allocation is selected. Named guests can view and download assigned reports. Warehouse can update deliveries and view Aging.</p>
 {% if request.args.saved %}<p class="ok" role="status">Saved settings for {{request.args.saved}}.</p>{% endif %}
 {% for u in [none] + users %}
@@ -76,7 +87,7 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 {% if u %}<input type="hidden" name="revision" value="{{u.revision}}">{% endif %}
 <div class="grid">
 <label>Username<input name="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,39}" value="{{u.username if u}}" {{'readonly' if u}}></label>
-<label>{{'Reset password (optional)' if u else 'Password'}}<input type="password" name="password" autocomplete="new-password" minlength="4" maxlength="128" placeholder="at least 4 characters" {{'required' if not u}}></label>
+{% if not u %}<label>Password<input type="password" name="password" autocomplete="new-password" minlength="4" maxlength="128" placeholder="at least 4 characters" required></label>{% endif %}
 <label>Role<select name="role">{% for role in ['guest','warehouse','staff','admin'] %}<option value="{{role}}" {{'selected' if u and role==u.role}}>{{role|title}}</option>{% endfor %}</select></label>
 </div>
 <label><input type="checkbox" name="enabled" {{'checked' if not u or u.enabled}}> Active account</label>
@@ -85,10 +96,19 @@ span{background:#e6efff;color:#134780;border-radius:6px;font-size:13px;padding:4
 </div></fieldset>
 <p class="all">Administrators have access to all modules.</p>
 {% if u %}<small>Saving signs this account out on all devices.</small><br>{% endif %}
-<button>{{'Save changes' if u else 'Create account'}}</button></form></details>
+<button>{{'Update access' if u else 'Create account'}}</button></form>
+{% if u and u.username != g.username %}
+<form method="post" class="edit reset-form">
+<input type="hidden" name="action" value="reset"><input type="hidden" name="username" autocomplete="username" value="{{u.username}}"><input type="hidden" name="revision" value="{{u.revision}}">
+<strong>RESET PASSWORD · {{u.username}}</strong>
+<p>Resetting signs this user out on every device. Their access settings stay the same.</p>
+<div class="grid"><label>New password<input name="password" type="password" autocomplete="new-password" required minlength="4" maxlength="128"></label>
+<label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" required minlength="4" maxlength="128"></label></div>
+<button>Reset password</button></form>
+{% endif %}</details>
 {% endfor %}
 <script>
-for(const form of document.querySelectorAll('.edit')){
+for(const form of document.querySelectorAll('.edit:not(.reset-form)')){
  const role=form.elements.role, group=form.querySelector('fieldset');
  role.onchange=()=>{group.hidden=group.disabled=['admin','warehouse'].includes(role.value);const info=form.querySelector('.all');info.hidden=!group.hidden;info.textContent=role.value==='warehouse'?'Warehouse can view Allocation and Aging and save delivery updates only.':'Administrators have access to all modules.'};
  role.onchange();

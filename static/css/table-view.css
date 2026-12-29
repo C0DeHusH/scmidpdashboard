@@ -19,5 +19,5 @@
 #tableView .allocation-table{font-variant-numeric:tabular-nums}
 @media(max-width:720px){#tableView .view-bar{flex-wrap:wrap}#tableView .view-bar strong{width:100%;flex-basis:100%}#tableView .view-bar button{padding:6px 9px}#tableView #weeklyPanel .allocation-table tr>:first-child,#tableView #worksheetPanel .allocation-table tr>:first-child{min-width:112px;max-width:112px;overflow-wrap:anywhere}#tableView .allocation-workspace{padding:3px!important}}
 
-#tableView #worksheetPanel tr[data-allocated=true] td:nth-child(12){background:#3b82f61a}
+#tableView #worksheetPanel tr[data-allocated=true] td:nth-child(14){background:#3b82f61a}
 #tableView #worksheetPanel tr[data-allocated=true] td:nth-child(10){background:transparent}

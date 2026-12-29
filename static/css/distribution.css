@@ -29,7 +29,7 @@ html[data-theme=dark] :is(#allocationTab,#tableView){--sea:#6ee7cf;--sea-bg:#103
 :is(#tableView,#allocationTab) .allocation-table td{font-size:12px;padding:9px 10px;border-color:var(--line)}
 :is(#tableView,#allocationTab) .allocation-table tbody tr:hover{background:var(--sky-bg)}
 :is(#tableView,#allocationTab) #worksheetPanel th,:is(#tableView,#allocationTab) #weeklyPanel th{background:#102e56!important;color:#f6f9ff!important;font-weight:700;letter-spacing:.025em}
-:is(#tableView,#allocationTab) #worksheetPanel th:nth-child(10),:is(#tableView,#allocationTab) #weeklyPanel th:nth-child(10){background:#07665f!important;color:white!important}
+:is(#tableView,#allocationTab) #worksheetPanel th:nth-child(12),:is(#tableView,#allocationTab) #weeklyPanel th:nth-child(10){background:#07665f!important;color:white!important}
 :is(#tableView,#allocationTab) #worksheetPanel tr[data-allocated=true] td:nth-child(10){background:transparent}
 :is(#tableView,#allocationTab) .allocation-table .source-choice{min-width:156px;width:100%;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;min-height:38px;padding:8px 9px}
 :is(#tableView,#allocationTab) .source-choice:has(option:checked:not([value=""])){background:var(--sea-bg)!important;color:var(--sea)!important}

@@ -1,6 +1,12 @@
-# SCM IDP Control Tower v2.62.0
+# SCM IDP Control Tower v2.63.0
+
+## Passwords and account recovery
+
+Every signed-in user can choose **Change password** in the sidebar, enter the current password and confirm a new one. For a forgotten password, another administrator can open **Accounts**, expand the username, enter and confirm the replacement under **Reset password**, and select **Reset password**. This preserves the role, enabled status and module access. Both operations sign the affected account out on all devices. The public guest view has no password.
 
 ## Allocation planning
+
+The first column contains Add or Update. In the weekly table, Update appears below the model. Area and Branch have separate columns. The Area badge compares branch and area with Raw. When Raw lists one area for a branch, the worksheet uses it for blank areas, including models without branch history. The Model badge checks the model and brand at that branch independently. Check area or Check brand flags a discrepancy for review. A new branch or model can still receive allocations.
 
 Open Allocation → Plan & import. The worksheet opens with all models and stock statuses. Choose a branch to include models found at other branches, even when the selected branch has no history. Use **+ Add New Model** to select a branch from the dropdown and enter a model. Select **+ Enter new branch** if the branch is missing. Brand and area can be inferred when unique. A missing branch/model match leaves sales, stock and DoI blank. Check spelling before saving.
 
@@ -8,7 +14,7 @@ Open Allocation → Plan & import. The worksheet opens with all models and stock
 
 **Add new units** is for incremental orders. Select one or more allocation files. The app checks for identical files and equivalent allocation rows, including renamed files or reordered rows. A repeat upload offers **Keep one copy**, **Merge quantities** or **Cancel**. Merge deliberately adds units again. Save Plan stores upload history for the current week. Older plans created before this release have no file history. The consolidated dashboard import separately warns and retains one copy when the active workbook is identical. Check the preview before accepting. Use **Replace with full totals** for a revised complete plan before deliveries start. Review the worksheet and select **Save Plan**.
 
-Mark **★ Priority Allocation** in Add or Edit, or use the Priority column in Excel or CSV. Blank means Normal. Priority lines appear first with a gold marker. Both grids offer a Priority only filter. Weekly rollover preserves the flag on pending units.
+Mark **★ Priority Allocation** in Add or Update, or use the Priority column in Excel or CSV. Blank means Normal. Priority lines appear first with a gold marker. Both grids offer a Priority only filter. Weekly rollover preserves the flag on pending units.
 
 **Use Suggested Qty for Filtered Rows** takes positive Suggested Transfer values from the active Raw sheet and rounds up to whole units. For a direct workbook upload, the Allocation sheet is checked first, then Raw. If a quantity column is absent, positive Suggested Transfer values are used. Use the consolidated import to refresh the active inventory and sales metrics.
 
@@ -57,7 +63,7 @@ Warehouse can update delivered quantity, STS No., delivery date and delivery not
 1. Back up operational data. Deploy this entire package including dashboard/accounts.py. Retain your existing Blob and operational storage settings.
 2. On Vercel, keep your existing private Blob store connected or connect a private store to the project. The app uses its existing Blob credentials. Use separate stores or different SCM_BLOB_PREFIX values for preview and production.
 3. Set SCM_ADMIN_PASSWORD in Vercel environment variables to a unique password of 4–128 characters. Redeploy. Keep all credentials private.
-4. Open /login and sign in as admin. Open Accounts, expand admin and set a new password. Sign in again, then remove the initial password variable from the host. It is used only to initialize a new account file. Changing the environment value cannot reset an existing password.
+4. Open /login and sign in as admin. Choose Change password and set a new password. Sign in again, then remove the initial password variable from the host. It is used only to initialize a new account file. Changing the environment value cannot reset an existing password.
 5. In Accounts choose Create account, enter a username and password, select Warehouse for delivery updates or choose Guest or Staff and check at least one module. Save and share credentials privately. Create an additional trusted administrator for recovery. Edit an account to change permissions, reset a password or clear Active account. Saving revokes that account’s sessions. The original admin and your own administrator account cannot be disabled or demoted by you.
 
 For Windows, put SCM_ADMIN_PASSWORD in a local .env file next to app.py before running run_windows.bat. The app creates accounts.sqlite3 in SCM_DATA_DIR (default uploads). Use HTTPS and SCM_COOKIE_SECURE=1 on shared hosts.
@@ -104,19 +110,19 @@ Open Columns above either table. Check a field to show it or clear it to hide it
 
 ## Revising active allocations
 
-Use Edit next to a model in the active week or in the worksheet, including in maximized view. Partial and delivered lines retain all delivery activity. Enter a positive total at least equal to the units already delivered. Increasing a completed allocation reopens its balance. A reduced carryover counts only the retained units as carried in. The original carryover and prior archive are preserved. Delivery updates are merged on save. A competing plan edit or week change requires a reload.
+Use Update below a model in the active week or in the worksheet, including in maximized view. Partial and delivered lines retain all delivery activity. Enter a positive total at least equal to the units already delivered. Increasing a completed allocation reopens its balance. A reduced carryover counts only the retained units as carried in. The original carryover and prior archive are preserved. Delivery updates are merged on save. A competing plan edit or week change requires a reload.
 
 ## Delivery dates and line actions
 
 You must enter a nonblank STS No. and a valid Delivery Date on each changed line, including note-only changes. Saving a batch with a missing STS No. or date focuses the first incomplete field and leaves all changes unsaved. Previously saved and archived records remain unchanged.
 
-In Edit allocations, use Add or Edit in the Actions column to change a single line. Accept changes saves that allocation immediately. Cancel discards changes made inside the dialog. Save Plan still commits the entire draft. Delete asks for confirmation. A deleted allocation may still appear as an unallocated catalog suggestion. Carried lines and lines with delivery activity are protected from deletion. Archived weeks remain read-only.
+In Update allocations, use Add or Update in the Actions column to change a single line. Confirming Add or Update saves that allocation immediately. Cancel discards changes made inside the dialog. Save Plan still commits the entire draft. Delete asks for confirmation. A deleted allocation may still appear as an unallocated catalog suggestion. Carried lines and lines with delivery activity are protected from deletion. Archived weeks remain read-only.
 
 The sidebar includes Sign out. Administrators also see Accounts and Data Operations.
 
 ## Source locations
 
-Select a warehouse in Edit allocations or in column H of Download Template. Allocation Date stays in G. The built-in choices are GREATWALL and GENSAN. Blank sources appear as Unassigned. For additional warehouses, set SCM_EXTRA_SOURCES to comma-separated names in the server .env, restart the service and download a fresh template. Existing historical names remain visible. The standard planning template accepts a separate line for each source supplying a branch and model. The weekly dashboard shows delivered and allocated units for each source in the current filter selection. Weekly exports retain the recorded names.
+Select a warehouse in Update allocations or in column H of Download Template. Allocation Date stays in G. The built-in choices are GREATWALL and GENSAN. Blank sources appear as Unassigned. For additional warehouses, set SCM_EXTRA_SOURCES to comma-separated names in the server .env, restart the service and download a fresh template. Existing historical names remain visible. The standard planning template accepts a separate line for each source supplying a branch and model. The weekly dashboard shows delivered and allocated units for each source in the current filter selection. Weekly exports retain the recorded names.
 
 ## Maximized tables and allocation dates
 
@@ -130,7 +136,7 @@ The monitoring grid follows the supplied distribution layout from Model through 
 
 For an empty system only, choose Load existing distribution sheet. This imports the active worksheet directly into saved records, including existing actual transfers and STS details. A name such as DISTRIBUTION 01-05 TO 10 2026 sets the starting Monday. A sheet with an unrecognized date label defaults to the active week. Review the file before confirming. The example workbook is not preloaded.
 
-For ongoing weeks use Edit allocations and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, select Keep separate to append distinct requests. Import only incremental lines. Record actual delivery fields separately after setup. Enter source and allocation date in the planning worksheet. You can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
+For ongoing weeks use Update allocations and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, select Keep separate to append distinct requests. Import only incremental lines. Record actual delivery fields separately after setup. Enter source and allocation date in the planning worksheet. You can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
 
 Download weekly sheets exports all archived weeks and the saved active week in one Excel file. Close each week manually. Only pending quantities roll forward, with original source and allocation date. STS and delivery dates remain with the closed week. The new sheet has the same columns. Download draft provides the simpler planning report.
 

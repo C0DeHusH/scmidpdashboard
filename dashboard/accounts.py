@@ -111,6 +111,8 @@ def install(app, root, vercel, cloud=None):
         g.warehouse = g.role == "warehouse"
         g.delivery_only = g.role in ("staff","warehouse")
         g.limited = g.public or g.warehouse
+        if ep == "change_password" and not g.public:
+            return
         if g.limited:
             g.modules = list(LIMITED_MODULES)
             if ep in VIEW_ENDPOINTS and request.method in ("GET", "HEAD"):
@@ -159,6 +161,48 @@ def install(app, root, vercel, cloud=None):
         return render_template("accounts.html", login=True, public_enabled=os.getenv("SCM_PUBLIC_GUEST","1")!="0",
                                error="Sign-in failed. After five failed attempts, wait five minutes."), 401
 
+    @app.route("/change-password", methods=["GET", "POST"])
+    def change_password():
+        def page(error="", status=200):
+            return render_template("accounts.html", changing=True, error=error), status
+        if request.method == "GET":
+            return page()
+        old = request.form.get("current_password","")
+        new = request.form.get("new_password","")
+        if not 4 <= len(new) <= 128 or not new.strip():
+            return page("Enter a new password of 4–128 characters.", 400)
+        if new != request.form.get("confirm_password"):
+            return page("The new passwords do not match.", 400)
+        now = int(time.time())
+        with db() as sql:
+            row = sql("""SELECT a.* FROM scm_accounts a JOIN scm_sessions s ON s.username=a.username
+                         WHERE a.username=? AND s.token=? AND a.enabled=1 AND s.revision=a.revision
+                         AND s.expires>?""",g.username,g.token,now).fetchone()
+            if not row:
+                return redirect("/login",303)
+            if row["retry_after"] > now:
+                return page("Too many attempts. Wait five minutes and try again.",429)
+            if len(old)>128 or not check_password_hash(row["password_hash"],old):
+                sql("""UPDATE scm_accounts SET failures=CASE WHEN failures>=4 THEN 0 ELSE failures+1 END,
+                    retry_after=CASE WHEN failures>=4 THEN ? ELSE 0 END WHERE username=? AND revision=?""",
+                    now+300,g.username,row["revision"])
+                return page("Current password is incorrect.",400)
+            if new == old:
+                return page("Choose a different password.",400)
+            if not save_password(sql,g.username,row["revision"],new):
+                return page("Account changed. Sign in again.",409)
+        response=redirect("/login?changed=1",303)
+        response.delete_cookie(COOKIE)
+        return response
+
+    def save_password(sql,name,revision,password):
+        result=sql("""UPDATE scm_accounts SET password_hash=?,revision=revision+1,failures=0,retry_after=0
+                      WHERE username=? AND revision=?""",hash_password(password),name,revision)
+        if result.rowcount:
+            sql("DELETE FROM scm_sessions WHERE username=?",name)
+            return True
+        return False
+
     @app.post("/logout")
     def logout():
         with db() as sql:
@@ -186,6 +230,18 @@ def install(app, root, vercel, cloud=None):
             create = f.get("action") == "create"
             if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{2,39}", name):
                 return page("Use 3–40 letters, digits, dots, underscores or hyphens.", 400)
+            if f.get("action")=="reset":
+                if not g.admin or name==g.username:
+                    return page("Use Change password for your own account.",403)
+                if not 4 <= len(password) <= 128 or not password.strip():
+                    return page("Enter a password of 4–128 characters.",400)
+                if password != f.get("confirm_password"):
+                    return page("The reset passwords do not match.",400)
+                if not save_password(sql,name,f.get("revision",type=int),password):
+                    return page("Account changed. Review the latest settings and retry.",409)
+                return redirect("/accounts?reset="+name,303)
+            if not create and password:
+                return page("Use the separate password form.",400)
             if role not in ("admin","staff","guest","warehouse") or (role != "admin" and not selected):
                 return page("Choose a role and at least one module.", 400)
             if (create or password) and not 4 <= len(password) <= 128:
@@ -200,8 +256,8 @@ def install(app, root, vercel, cloud=None):
                     return page("That username already exists.", 409)
             else:
                 result = sql("""UPDATE scm_accounts SET role=?, modules=?, enabled=?,
-                    password_hash=COALESCE(?,password_hash),revision=revision+1,failures=0,retry_after=0
-                    WHERE username=? AND revision=?""", role, selected, enabled, hashed, name, f.get("revision", type=int))
+                    revision=revision+1,failures=0,retry_after=0
+                    WHERE username=? AND revision=?""", role, selected, enabled, name, f.get("revision", type=int))
                 if not result.rowcount:
                     return page("Account changed. Review the latest settings and retry.", 409)
                 sql("DELETE FROM scm_sessions WHERE username=?", name)

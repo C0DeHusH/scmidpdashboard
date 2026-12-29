@@ -31,8 +31,8 @@
 #weeklyPanel .allocation-table-scroll{max-height:56vh}
 #weeklyPanel .allocation-table td input[type=date],#allocationPlanner input[type=date]{min-width:146px}
 #weeklyPanel #weekFile{display:none!important}
-#allocationPlanner tr[data-allocated=true] td:nth-child(12){background:#3b82f61a}
+#allocationPlanner tr[data-allocated=true] td:nth-child(14){background:#3b82f61a}
 
 #allocationTab tr[data-priority="true"] > td:first-child {box-shadow:inset 5px 0 #e79b12!important}
-#allocationTab .rushFlag {display:inline-block;padding:3px 7px;border-radius:5px;background:#ffdc80!important;color:#633500!important;font:750 12px/1.3 system-ui;white-space:nowrap}
+:is(#allocationTab,#tableView) .rushFlag {display:inline-block;padding:3px 7px;border-radius:5px;background:#ffdc80!important;color:#633500!important;font:750 12px/1.3 system-ui;white-space:nowrap}
 #lineEditor #newFields[hidden]{display:none!important}

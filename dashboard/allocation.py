@@ -171,8 +171,15 @@ def normalize_week(value):
 
 def enrich(rows, references):
     result = []
+    branch_areas = defaultdict(set)
+    for item in references.values():
+        if item.get("area"):
+            branch_areas[clean(item["branch"]).upper()].add(item["area"])
     for row in rows:
         ref = references.get(key(row["branch"],row["model"],row.get("brand")))
+        areas = branch_areas[clean(row["branch"]).upper()]
+        if not row.get("area") and len(areas) == 1:
+            row = {**row, "area": next(iter(areas))}
         # An unmatched import remains visible and exportable, never assigned fabricated metrics.
         result.append({**(ref or {"area": "", "matched": False, "inventory": None, "ads": None,
                                     "doi": None, "stock_status": "", "suggested_transfer": None}),
