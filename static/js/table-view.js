@@ -56,11 +56,14 @@ for(const panel of document.querySelectorAll('#weeklyPanel,#worksheetPanel')){
   const key='scm-columns-'+panel.id;
   const legacy=(localStorage.getItem('scm-allocation-columns')||'').split(',');
   const previous=localStorage.getItem(key);
+  if(panel.id==='weeklyPanel' && previous?.split('|').includes('To (Destination Location)')){
+    localStorage.setItem(key,previous.replace('To (Destination Location)','Branch'));
+  }
   const hidden=new Set(previous===null?names.filter(name=>{
     const field={'Class':'class','Stock Status':'stock','Stock Status (Branch)':'stock',
       'Current DoI':'doi','DoI (Branch)':'doi'}[name];
     return field && legacy.includes(field);
-  }):previous.split('|').filter(name=>names.includes(name)));
+  }):localStorage.getItem(key).split('|').filter(name=>names.includes(name)));
   const rules=document.createElement('style');
   document.head.append(rules);
   const trigger=document.createElement('button');

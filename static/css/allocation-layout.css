@@ -1,0 +1,87 @@
+/* Allocation workspaces share a persistent view selector. */
+#allocationTab.show-plan > #weeklyPanel,
+#allocationTab:not(.show-plan) > #allocationPlanner,
+#weeklyPanel.readonly-week .weekly-actions,
+#allocationTab [hidden] {display:none!important}
+#allocationTab #weekNav {position:static;width:fit-content;max-width:100%;padding:4px;border-radius:12px;gap:3px}
+#allocationTab #weekNav button {min-height:38px;font-size:14px;padding:7px 20px;font-weight:700}
+#allocationTab #weekNav button[aria-current]{background:#143f7b!important;box-shadow:0 2px 5px #071b3b22}
+#allocationTab .allocation-workspace{padding:clamp(14px,1.4vw,24px);border-radius:16px;box-shadow:0 5px 18px #0e244609}
+#allocationTab .allocation-heading {align-items:center;gap:12px}
+#allocationTab .allocation-heading h2{font-size:clamp(18px,1.5vw,23px);line-height:1.3;letter-spacing:-.025em}
+#allocationTab .allocation-heading p{font-size:13px;line-height:1.45}
+#allocationTab .allocation-heading label,#allocationTab .planner-toolbar label,#allocationTab .allocation-filters label{font-size:12px;font-weight:700}
+#allocationTab .plan-buttons,#allocationTab .planner-toolbar{align-items:end}
+#allocationTab .plan-buttons{margin:0}
+#allocationTab .planner-toolbar{background:var(--tint);padding:12px 14px;border-radius:12px;gap:12px}
+#allocationTab .planner-toolbar .allocation-import-label{background:#143f7b;color:white;border-color:#143f7b;cursor:pointer;font-size:13px}
+#allocationTab .allocation-actions :is(a,button,.allocation-import-label),#allocationTab .allocation-week :is(input,select){min-height:39px;line-height:1.25;font-size:13px;border-radius:8px}
+#allocationTab .allocation-actions .allocation-primary{background:#1958b4!important;color:#fff!important}
+#allocationTab .allocation-filters{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#allocationTab .allocation-filters label:nth-child(6){grid-column:span 2}
+#allocationTab .allocation-filters .allocation-search{grid-column:span 4}
+#allocationTab .allocation-filters :is(input,select){height:40px;font-size:14px}
+#allocationTab #allocationScope{font-size:13px}
+#allocationTab #allocationCards,#allocationTab #weekCards{gap:10px;background:transparent;border:0;overflow:visible;margin-top:16px}
+#allocationTab :is(#weekCards,#allocationCards) .allocation-card{padding:12px 15px!important;border-radius:11px;border:1px solid var(--line);border-left:4px solid #4d82cb;min-width:0}
+#allocationTab :is(#weekCards,#allocationCards) .allocation-card strong{font-size:clamp(21px,1.9vw,30px)!important;letter-spacing:-.025em;margin-top:3px}
+#allocationTab :is(#weekCards,#allocationCards) .allocation-card span{font-size:13px!important}
+#allocationTab #weekCards .allocation-card:nth-child(4){border-left-color:#0c997e}
+#allocationTab #weekCards .allocation-card:nth-child(5),#allocationTab #allocationCards .allocation-card:last-child{border-left-color:#eda627;background:var(--amber-bg)}
+#allocationTab #weekCards .allocation-card:last-child{background:#143f7b;border-color:#143f7b}
+#allocationTab #weekCards .allocation-card:last-child *{color:white!important}
+#allocationTab #deliveryMeter{height:6px;margin-top:12px}
+#allocationTab #sourceSummary:empty{display:none}
+#allocationTab .delivery-title{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+#allocationTab .delivery-title h2,#allocationTab #worksheetPanel h2{font-size:18px}
+#allocationTab #deliveryFilters{padding:0;background:none;border:none;margin:0;gap:10px}
+#allocationTab #weekDelivery,#allocationTab #newAllocation{margin-left:auto}
+#allocationTab #weekMessage{margin:8px 0}
+#allocationTab #allocationMessage{min-height:0;margin-top:9px}
+#worksheetPanel .allocation-table td:is(:nth-child(2),:nth-child(3)),#weekBody td:nth-child(2){min-width:145px}
+#worksheetPanel .allocation-table td:nth-child(4){min-width:105px}
+#worksheetPanel .allocation-table td:nth-child(7){text-align:left}
+#worksheetPanel .allocation-table .plan-qty{text-align:right}
+#worksheetPanel .allocation-table td input[type=date]{min-width:146px}
+:is(#allocationTab,#tableView) .allocation-table :is(th,td){padding:10px 12px;line-height:1.4;font-variant-numeric:tabular-nums}
+:is(#allocationTab,#tableView) .allocation-table tbody tr:hover td:not(.line-tools,.weekly-actions,:first-child){background-color:var(--sky-bg)}
+:is(#allocationTab,#tableView) .rushFlag{white-space:normal;font-size:11px;margin-bottom:4px}
+:is(#allocationTab,#tableView) .allocation-table :is(.line-tools,.weekly-actions){text-align:center;white-space:nowrap}
+:is(#allocationTab,#tableView) .allocation-table td :is(.edit-week-line,button[data-action=edit]){margin:auto;display:inline-block;background:#e1ecff;color:#104492;font-size:13px;font-weight:700;border:1px solid #b8d0fa;border-radius:7px;padding:7px 10px}
+:is(#allocationTab,#tableView) .allocation-table td :is(.edit-week-line,button[data-action=edit]):hover{background:#164ea1;color:white}
+@media(min-width:901px){
+ :is(#allocationTab,#tableView) .allocation-table :is(.line-tools,.weekly-actions){position:sticky;right:0;left:auto;background:var(--surface);box-shadow:-4px 0 10px #081c3910;z-index:2;border-left:1px solid var(--line)}
+ :is(#allocationTab,#tableView) .allocation-table th:is(.line-tools,.weekly-actions){z-index:5}
+ #worksheetPanel .allocation-table tr>:first-child{position:sticky;left:0;min-width:175px;max-width:250px;overflow-wrap:anywhere;z-index:1;background:var(--surface)}
+ #worksheetPanel .allocation-table th:first-child{z-index:4}
+}
+@media(max-width:1050px){
+ #allocationTab .allocation-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #allocationTab .allocation-filters label:nth-child(6){grid-column:auto}
+ #allocationTab .allocation-filters .allocation-search{grid-column:1/-1}
+}
+@media(max-width:900px){
+ :is(#allocationTab,#tableView) .allocation-table :is(.line-tools,.weekly-actions){left:auto;right:auto;box-shadow:none}
+ #weeklyPanel #weekBody .weekly-actions{grid-column:1/-1}
+}
+@media(max-width:660px){
+ #allocationTab #weekNav{width:100%}
+ #allocationTab #weekNav button{font-size:12px;padding:6px}
+ #allocationTab .allocation-filters,#allocationTab #allocationCards,#allocationTab #weekCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #allocationTab :is(#weekCards,#allocationCards) .allocation-card{padding:9px!important}
+ #allocationTab .planner-toolbar label,#allocationTab .plan-buttons label{width:100%}
+ #allocationTab #weekDelivery,#allocationTab #newAllocation,#allocationTab #allocationScope{margin-left:0}
+ #allocationTab #allocationPlanner .allocation-actions>:is(button,a,.allocation-import-label){flex:1 1 120px}
+}
+#allocationTab{scroll-margin-top:10px}
+#weeklyPanel .allocation-table td.weekly-actions{min-width:96px;width:96px;text-align:center}
+#weeklyPanel .allocation-table tr td:nth-child(20){max-width:300px;overflow-wrap:anywhere}
+#weeklyPanel .allocation-table-scroll,#worksheetPanel .allocation-table-scroll{scroll-padding-inline:180px 156px}
+#allocationTab #planHeader .allocation-heading>div:first-child{max-width:300px}
+#allocationTab .allocation-filters label:nth-child(5){grid-column:span 2}
+@media(max-width:1050px){#allocationTab .allocation-filters label:nth-child(5){grid-column:auto}}
+@media(max-width:900px){
+ #allocationTab{scroll-margin-top:72px}
+ #weeklyPanel .allocation-table-scroll,#worksheetPanel .allocation-table-scroll{scroll-padding-inline:0}
+ #weeklyPanel .allocation-table td.weekly-actions button{margin:0}
+}

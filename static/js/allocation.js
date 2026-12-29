@@ -77,7 +77,7 @@
       (!cls || r.class===cls) && (!status || r.stock_status===status) &&
       (!query || [r.model,r.branch,r.brand,r.area].some(v=>String(v||'').toLowerCase().includes(query))) &&
       (view==='all' || (view==='priority' && r.priority && r.quantity>0) || (view==='allocated' && r.quantity>0) ||
-       (view==='unmatched' && !r.matched && r.quantity>0) || (view==='suggested' && (r.quantity>0 || r.suggested_transfer>0)))
+       (view==='suggested' && (r.quantity>0 || r.suggested_transfer>0)))
     ).sort((a,b)=>Number(!!b.priority)-Number(!!a.priority)||(Number(!b.matched)-Number(!a.matched)) ||
       ({A:0,B:1,C:2}[a.class]??3)-({A:0,B:1,C:2}[b.class]??3) ||
       (Number(b.suggested_transfer||0)-Number(a.suggested_transfer||0)) ||
@@ -103,55 +103,25 @@
   }
   function cards() {
     const rows=allRows().filter(r=>r.quantity>0);
-    const stats=[['Allocated units',rows.reduce((s,r)=>s+r.quantity,0)],['Branches',new Set(rows.map(r=>r.branch)).size],['Model lines',rows.length],['Without model history',rows.filter(r=>!r.matched).length]];
+    const stats=[['Allocated units',rows.reduce((s,r)=>s+r.quantity,0)],['Branches',new Set(rows.map(r=>r.branch)).size],['Model lines',rows.length],['Priority units',rows.reduce((n,r)=>n+(r.priority?r.quantity:0),0)]];
     el('allocationCards').innerHTML=stats.map(([label,v])=>'<div class="allocation-card"><span>'+label+'</span><strong>'+num(v)+'</strong></div>').join('');
   }
   function summarize(rows=selectedRows()) {
     cards();
     el('allocationScope').textContent= num(rows.length)+' filtered lines · '+num(rows.reduce((s,r)=>s+Number(r.quantity||0),0))+' allocated units';
   }
-  const branchAreas=new Map(),rawModels=new Map();
-  const norm=v=>String(v||'').trim().toUpperCase();
-  function buildLookups(){
-    branchAreas.clear();rawModels.clear();
-    for(const r of refs.values()){
-      const branch=norm(r.branch),model=norm(r.model);
-      if(!branchAreas.has(branch))branchAreas.set(branch,new Set());
-      if(r.area)branchAreas.get(branch).add(norm(r.area));
-      if(!rawModels.has(model))rawModels.set(model,new Set());
-      rawModels.get(model).add(norm(r.brand));
-    }
-  }
-  function badge(kind,label,tip=''){
-    return '<span class="lookup '+kind+'" title="'+h(tip||label)+'">'+h(label)+'</span>';
-  }
-  function areaBadge(r){
-    if(!refs.size)return badge('check','No Raw data');
-    const areas=branchAreas.get(norm(r.branch));
-    if(!areas)return badge('new','New branch');
-    if(areas.has(norm(r.area)))return badge('ok','Matched','Branch and area match Raw');
-    return badge('check','Check area',areas.size?'Raw area: '+[...areas].join(', '):'Area missing in Raw');
-  }
-  function modelBadge(r){
-    if(!refs.size)return badge('check','No Raw data');
-    if(r.matched)return badge('ok','Matched','Model, brand and branch match Raw');
-    const brands=rawModels.get(norm(r.model));
-    if(!brands)return badge('new','New model');
-    if(!brands.has(norm(r.brand)))return badge('check','Check brand','Raw brand: '+[...brands].join(', '));
-    return badge('new','New to branch');
-  }
   function render() {
     const rows=selectedRows(), count=Math.max(1,Math.ceil(rows.length/pageSize));
     page=Math.min(page,count-1);
     const visible=rows.slice(page*pageSize,(page+1)*pageSize);
-    el('allocationRows').innerHTML=visible.map(r=>'<tr data-priority="'+!!r.priority+'" data-key="'+h(r.key)+'" data-allocated="'+Boolean(r.quantity>0)+'" data-unmatched="'+!r.matched+'">'+
-      '<td class="line-tools">'+lineActions(r)+'</td>'+
-      '<td>'+h(r.area||'—')+areaBadge(r)+'</td><td><strong>'+h(r.branch)+'</strong></td>'+
-      '<td>'+(r.priority?'<mark class="rushFlag">★ Priority Allocation</mark> ':'')+'<strong>'+h(r.model)+'</strong>'+modelBadge(r)+'</td><td>'+h(r.brand||'—')+'</td>'+
-      '<td>'+h(r.class||'—')+'</td><td>'+h(r.stock_status||'—')+'</td><td>'+num(r.sales_3m)+'</td><td>'+num(r.inventory)+'</td><td>'+num(r.doi)+'</td><td>'+num(r.suggested_transfer)+'</td>'+
-      '<td>'+sourceSelect(r)+'</td><td><input type="date" aria-label="Allocation date" data-field="allocation_date" '+(r.carried&&r.allocation_date?'readonly':'')+' value="'+h(r.allocation_date)+'"></td>'+
-      '<td><input type="number" min="0" max="1000000" step="1" aria-label="Allocation quantity for '+h(r.branch+' '+r.model)+'" data-field="quantity" value="'+(r.quantity||0)+'"></td>'+
-      '<td data-projected>'+projected(r)+'</td><td><input type="text" maxlength="1000" aria-label="Remarks for '+h(r.branch+' '+r.model)+'" data-field="remarks" value="'+h(r.remarks||'')+'"></td></tr>').join('')||
+    el('allocationRows').innerHTML=visible.map(r=>'<tr data-priority="'+!!r.priority+'" data-key="'+h(r.key)+'" data-allocated="'+Boolean(r.quantity>0)+'">'+
+      '<td>'+(r.priority?'<mark class="rushFlag">★ Priority Allocation</mark> ':'')+'<strong>'+h(r.model)+'</strong></td>'+
+      '<td><strong>'+h(r.branch)+'</strong></td><td>'+h(r.area||'—')+'</td><td>'+h(r.brand||'—')+'</td>'+
+      '<td class="plan-qty"><input type="number" min="0" max="1000000" step="1" aria-label="Allocation quantity for '+h(r.branch+' '+r.model)+'" data-field="quantity" value="'+(r.quantity||0)+'"></td>'+
+      '<td>'+num(r.suggested_transfer)+'</td><td>'+sourceSelect(r)+'</td><td><input type="date" aria-label="Allocation date" data-field="allocation_date" '+(r.carried&&r.allocation_date?'readonly':'')+' value="'+h(r.allocation_date)+'"></td>'+
+      '<td>'+num(r.inventory)+'</td><td>'+num(r.sales_3m)+'</td><td>'+num(r.doi)+'</td><td data-projected>'+projected(r)+'</td>'+
+      '<td>'+h(r.class||'—')+'</td><td>'+h(r.stock_status||'—')+'</td><td><input type="text" maxlength="1000" aria-label="Remarks for '+h(r.branch+' '+r.model)+'" data-field="remarks" value="'+h(r.remarks||'')+'"></td>'+
+      '<td class="line-tools">'+lineActions(r)+'</td></tr>').join('')||
       '<tr><td colspan="16" style="text-align:center;padding:2rem">No matching allocation lines. Import the SCM workbook or change the filters.</td></tr>';
     for(const tr of el('allocationRows').querySelectorAll('tr[data-key]')){
       if(saved.has(tr.dataset.key))tr.querySelectorAll('[data-field]').forEach(n=>n.disabled=true);
@@ -177,7 +147,7 @@
     setBusy(true);message('Loading allocation data…');
     try {
       const data=await json('/api/allocation');
-      locations=data.source_locations;refs=new Map(data.catalog.map(r=>[r.key,r]));buildLookups();revision=data.revision;
+      locations=data.source_locations;refs=new Map(data.catalog.map(r=>[r.key,r]));revision=data.revision;
       apply(data);
       message(data.rows.length?'Saved plan loaded.':'No saved allocation yet. Enter quantities or import a file.');
       return true;

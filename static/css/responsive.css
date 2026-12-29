@@ -66,8 +66,8 @@
  #weeklyPanel .allocation-table tbody tr td:is(:first-child,:nth-child(13),:nth-child(19),:nth-child(20),:nth-child(16),:nth-child(14)){grid-column:1/-1}
  #weeklyPanel .allocation-table tbody tr td:first-child{order:-6;background:var(--sky-bg)!important}
  #weeklyPanel .allocation-table td:nth-child(18){order:-5}
- #weeklyPanel .allocation-table td:nth-child(7){order:-4}
- #weeklyPanel .allocation-table td:nth-child(8),#weeklyPanel .allocation-table td:nth-child(9){order:-3}
+ #weeklyPanel .allocation-table td:nth-child(4){order:-4}
+ #weeklyPanel .allocation-table td:nth-child(5),#weeklyPanel .allocation-table td:nth-child(6){order:-3}
  #weeklyPanel .allocation-table td:is(:nth-child(14),:nth-child(16),:nth-child(20)){order:-2}
  #weeklyPanel .allocation-table td input,#weeklyPanel .week-tools :is(input,select){width:100%!important;min-width:0!important;height:44px;font-size:16px!important}
  #worksheetPanel .allocation-table :is(th,td):first-child{position:static!important}
@@ -112,6 +112,6 @@ html[data-theme=light] #workspace #filterStatus{background:#e5f6f7!important;col
 #weeklyPanel .allocation-table td:nth-child(2),#worksheetPanel .allocation-table td:nth-child(3){min-width:110px;overflow-wrap:anywhere}
 @media(max-width:760px){
  #weeklyPanel .allocation-table tbody tr td:nth-child(2){order:-5}
- #weeklyPanel .allocation-table tbody tr td:nth-child(11){order:-4}
+ #weeklyPanel .allocation-table tbody tr td:nth-child(3){order:-4}
  #archiveControls button{width:100%}
 }

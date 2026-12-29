@@ -1,62 +1,55 @@
 <main id="allocationTab" class="mt-4 hidden space-y-5">
-  <nav id="weekNav" aria-label="Allocation sections">
-   <button type="button" data-section="weeklyPanel" aria-current="location">Overview</button>
-   <button type="button" data-section="deliveryFilters">Deliveries</button>
-   {% if g.admin %}<button type="button" hidden id="planShortcut" data-section="allocationPlanner">Plan &amp; import</button>{% endif %}
+  <nav id="weekNav" aria-label="Allocation views">
+    <button type="button" id="currentShortcut" aria-controls="weeklyPanel" aria-current="page">Current Allocations</button>
+    {% if g.admin %}<button type="button" hidden id="planShortcut" aria-controls="allocationPlanner">Allocation Worksheet</button>{% endif %}
   </nav>
   {% include '_weekly.html' %}
   <div id="allocationPlanner" class="space-y-5" hidden>
-  <section class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
+  <section id="planHeader" class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
     <div class="allocation-heading">
-      <div><h2>Update weekly allocations</h2><p>Enter total quantities including carried units. Save before archiving.</p></div>
-      <label class="allocation-week">Week starting <input id="allocationWeek" type="date"></label>
+      <div><h2>Allocation Worksheet</h2><p>Enter total units for the week, including any carried forward.</p></div>
+      <div class="allocation-actions plan-buttons">
+        <label class="allocation-week">Week starting <input id="allocationWeek" type="date"></label>
+        <button type="button" id="allocationReload">Reload saved plan</button>
+        <button type="button" id="allocationExport">Download draft</button>
+        <button type="button" id="allocationSave" class="allocation-primary">Save plan</button>
+      </div>
     </div>
+    <div id="allocationCards" class="allocation-cards" aria-live="polite"></div>
     <div class="allocation-actions planner-toolbar">
-      <button type="button" id="allocationSave" class="allocation-primary">Save Plan</button>
-      <button type="button" id="allocationExport">Download draft</button>
-      <a href="/api/allocation/template">Download template · Area &amp; Priority</a>
       <label class="allocation-week">Import mode<select id="allocationImportMode"><option value="add">Add new units to draft</option><option value="replace">Replace with full totals</option></select></label>
       <label class="allocation-week">Duplicates<select id="duplicateMode"><option value="merge">Merge matching rows</option><option value="separate">Keep separate</option></select></label>
       <input id="allocationFile" type="file" multiple accept=".xlsx,.xlsm,.csv" class="allocation-file">
-      <label class="allocation-import-label" for="allocationFile">Import Allocation Files</label>
-      <button type="button" id="allocationReload">Reload Saved Plan</button>
+      <label class="allocation-import-label" for="allocationFile">Import allocation files</label>
+      <a href="/api/allocation/template">Download template</a>
     </div>
-    <div id="allocationMessage" role="status" aria-live="polite" class="allocation-message">Opening this tab loads your saved plan.</div>
-    <div id="allocationCards" class="allocation-cards" aria-live="polite"></div>
-    <div class="allocation-note">Matching branch, model, brand, source, date and priority quantities are added together. Tracked lines stay separate. Use Replace for a complete revised file. Suggested quantities come from the Raw sheet. Verify physical warehouse availability before executing transfers. No inventory or STS is posted.</div>
+    <div id="allocationMessage" role="status" aria-live="polite" class="allocation-message">Loading the current plan…</div>
   </section>
-
   <section id="worksheetPanel" class="glass rounded-2xl border p-4 sm:p-5 allocation-workspace">
-    <div class="allocation-heading">
-      <div><h2>Allocation Worksheet</h2><p>Choose a source warehouse, enter quantities, then save the plan.</p></div>
-    </div>
-    <aside class="raw-legend" aria-label="Raw sheet lookup legend">
-     <div><b>Branch → Area</b><p><span class="lookup ok">Matched</span> The branch belongs to the displayed area in Raw. <span class="lookup check">Check area</span> The area differs or is missing.</p></div>
-     <div><b>Model → Branch</b><p><span class="lookup ok">Matched</span> Raw lists this model and brand at the branch. <span class="lookup new">New to branch</span> Raw lists the model elsewhere.</p></div>
-     <p><b>Lookup legend</b> · New model or new branch means it is absent from Raw. Check brand means the model is listed under a different brand. You can still allocate units. A dash means data is unavailable.</p>
-    </aside>
+    <div class="allocation-heading"><h2>Branch allocations</h2><span id="allocationScope" aria-live="polite"></span></div>
     <div class="allocation-filters">
       <label>Area<select id="allocationArea"><option value="">All Areas</option></select></label>
       <label>Branch<select id="allocationBranch"><option value="">All Branches</option></select></label>
       <label>Brand<select id="allocationBrand"><option value="">All Brands</option></select></label>
       <label>Class<select id="allocationClass"><option value="">All Classes</option><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option></select></label>
       <label>Stock status<select id="allocationStatus"><option value="">All Statuses</option></select></label>
-      <label>View<select id="allocationView"><option value="all">All models · any stock status</option><option value="suggested">Suggested or allocated</option><option value="priority">Priority only</option><option value="allocated">Allocated only</option><option value="unmatched">Unmatched allocations</option></select></label>
+      <label>View<select id="allocationView"><option value="all">All models · any stock status</option><option value="suggested">Suggested or allocated</option><option value="priority">Priority only</option><option value="allocated">Allocated only</option></select></label>
       <label class="allocation-search">Search model, branch or area<input id="allocationSearch" type="search" placeholder="Model, branch or area"></label>
     </div>
     <div class="allocation-actions allocation-filter-actions">
       <button type="button" id="worksheetMax" class="expandTable">Maximize table</button>
-      <button id="allocationReset" type="button">Reset Filters</button>
+      <button id="allocationReset" type="button">Reset filters</button>
       <button type="button" class="allocation-primary" id="newAllocation">+ Add New Model</button>
-      <button id="allocationUseSuggested" type="button">Use Suggested Qty for Filtered Rows</button>
-      <span id="allocationScope" aria-live="polite"></span>
+      <button id="allocationUseSuggested" type="button">Apply suggested quantities</button>
+
     </div>
     <div class="allocation-table-scroll">
       <table class="allocation-table">
-        <thead><tr><th class="line-tools">Actions</th><th>Area</th><th>Branch</th><th>Model</th><th>Brand</th><th>Class</th><th>Stock Status</th><th>3 Mo. Sales</th><th>Branch Inv.</th><th>Current DoI</th><th>Suggested Qty</th><th>Source Location</th><th>Allocation date</th><th>Allocation Qty</th><th>Projected DoI</th><th>Remarks</th></tr></thead>
+        <thead><tr><th>Model</th><th>Branch</th><th>Area</th><th>Brand</th><th>Allocation Qty</th><th>Suggested Qty</th><th>Source Location</th><th>Allocation date</th><th>Branch Inv.</th><th>3 Mo. Sales</th><th>Current DoI</th><th>Projected DoI</th><th>Class</th><th>Stock Status</th><th>Remarks</th><th class="line-tools">Actions</th></tr></thead>
         <tbody id="allocationRows"><tr><td colspan="16">Loading allocation data…</td></tr></tbody>
       </table>
     </div>
+    <p class="plan-caution">Check warehouse availability before dispatch. Saving a plan does not reserve inventory or post an STS.</p>
     <div class="allocation-pagination"><button id="allocationPrev" type="button">Previous</button><span id="allocationPage" aria-live="polite"></span><button id="allocationNext" type="button">Next</button></div>
   </section>
   </div>

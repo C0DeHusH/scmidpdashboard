@@ -1,4 +1,4 @@
-# SCM IDP Control Tower v2.63.0
+# SCM IDP Control Tower v2.64.0
 
 ## Passwords and account recovery
 
@@ -6,9 +6,9 @@ Every signed-in user can choose **Change password** in the sidebar, enter the cu
 
 ## Allocation planning
 
-The first column contains Add or Update. In the weekly table, Update appears below the model. Area and Branch have separate columns. The Area badge compares branch and area with Raw. When Raw lists one area for a branch, the worksheet uses it for blank areas, including models without branch history. The Model badge checks the model and brand at that branch independently. Check area or Check brand flags a discrepancy for review. A new branch or model can still receive allocations.
+Use **Current Allocations** to track transfers and **Allocation Worksheet** to plan the active week. Switching views keeps unsaved changes in memory. Save delivery updates before changing the plan. Both tables put Model, Branch and Area first and Actions last. On wide screens, Actions stays at the right while you scroll horizontally.
 
-Open Allocation → Plan & import. The worksheet opens with all models and stock statuses. Choose a branch to include models found at other branches, even when the selected branch has no history. Use **+ Add New Model** to select a branch from the dropdown and enter a model. Select **+ Enter new branch** if the branch is missing. Brand and area can be inferred when unique. A missing branch/model match leaves sales, stock and DoI blank. Check spelling before saving.
+Open Allocation → Allocation Worksheet. The worksheet opens with all models and stock statuses. Choose a branch to include models found at other branches, even when the selected branch has no history. Use **+ Add New Model** to select a branch from the dropdown and enter a model. Select **+ Enter new branch** if the branch is missing. Brand and area can be inferred when unique. A missing branch/model match leaves sales, stock and DoI blank. Check spelling before saving.
 
 **Merge matching rows** adds quantities within an upload and to an eligible draft line with the same branch, model, brand, warehouse, date and priority. Conflicting classes or areas stay separate. Distinct remarks are retained. Use **Keep separate** for different requests, including repeat orders. Historical initialization preserves each delivery record. Carried and delivery-tracked lines stay separate from additions. Replace is disabled for a week with tracked or carried lines.
 
@@ -20,9 +20,9 @@ Mark **★ Priority Allocation** in Add or Update, or use the Priority column in
 
 ## Navigation and allocation import
 
-Use **Go to** or Ctrl+K (Command+K on Mac) to search the modules and actions available to your account. Use the arrow keys and Enter to choose an item. Browser Back and Forward navigate between workspace tabs.
+Use Ctrl+K (Command+K on Mac) to search the modules and actions available to your account. Use the arrow keys and Enter to choose an item. Browser Back and Forward navigate between workspace tabs.
 
-In Allocation, select Overview or Deliveries. Admins can also use Plan & import on the active week to download the template and load a draft. Select an Area to narrow the Branch options. The weekly table displays up to 50 rows per page. The six totals and warehouse progress cover every filtered row across pages. Save delivery updates before leaving.
+In Allocation, administrators can open Allocation Worksheet to download the template and load a draft. Select an Area to narrow the Branch options. The weekly table displays up to 50 rows per page. The six totals and warehouse progress cover every filtered row across pages. Save delivery updates before leaving.
 
 Column I in the allocation import template is Area. Enter a destination area such as AREA III-A. A supplied value takes priority. A blank or missing column uses the matching SCM record when available. When editing existing lines, saved areas are retained if no replacement is provided. Excel and CSV imports recognize Area, Area Name and Branch Area. Allocation Date stays in G and Source Location stays in H.
 
@@ -110,19 +110,19 @@ Open Columns above either table. Check a field to show it or clear it to hide it
 
 ## Revising active allocations
 
-Use Update below a model in the active week or in the worksheet, including in maximized view. Partial and delivered lines retain all delivery activity. Enter a positive total at least equal to the units already delivered. Increasing a completed allocation reopens its balance. A reduced carryover counts only the retained units as carried in. The original carryover and prior archive are preserved. Delivery updates are merged on save. A competing plan edit or week change requires a reload.
+Use Update in the Actions column in the active week or in the worksheet, including in maximized view. Partial and delivered lines retain all delivery activity. Enter a positive total at least equal to the units already delivered. Increasing a completed allocation reopens its balance. A reduced carryover counts only the retained units as carried in. The original carryover and prior archive are preserved. Delivery updates are merged on save. A competing plan edit or week change requires a reload.
 
 ## Delivery dates and line actions
 
 You must enter a nonblank STS No. and a valid Delivery Date on each changed line, including note-only changes. Saving a batch with a missing STS No. or date focuses the first incomplete field and leaves all changes unsaved. Previously saved and archived records remain unchanged.
 
-In Update allocations, use Add or Update in the Actions column to change a single line. Confirming Add or Update saves that allocation immediately. Cancel discards changes made inside the dialog. Save Plan still commits the entire draft. Delete asks for confirmation. A deleted allocation may still appear as an unallocated catalog suggestion. Carried lines and lines with delivery activity are protected from deletion. Archived weeks remain read-only.
+In Allocation Worksheet, use Add or Update in the Actions column to change a single line. Confirming Add or Update saves that allocation immediately. Cancel discards changes made inside the dialog. Save Plan still commits the entire draft. Delete asks for confirmation. A deleted allocation may still appear as an unallocated catalog suggestion. Carried lines and lines with delivery activity are protected from deletion. Archived weeks remain read-only.
 
 The sidebar includes Sign out. Administrators also see Accounts and Data Operations.
 
 ## Source locations
 
-Select a warehouse in Update allocations or in column H of Download Template. Allocation Date stays in G. The built-in choices are GREATWALL and GENSAN. Blank sources appear as Unassigned. For additional warehouses, set SCM_EXTRA_SOURCES to comma-separated names in the server .env, restart the service and download a fresh template. Existing historical names remain visible. The standard planning template accepts a separate line for each source supplying a branch and model. The weekly dashboard shows delivered and allocated units for each source in the current filter selection. Weekly exports retain the recorded names.
+Select a warehouse in Allocation Worksheet or in column H of Download Template. Allocation Date stays in G. The built-in choices are GREATWALL and GENSAN. Blank sources appear as Unassigned. For additional warehouses, set SCM_EXTRA_SOURCES to comma-separated names in the server .env, restart the service and download a fresh template. Existing historical names remain visible. The standard planning template accepts a separate line for each source supplying a branch and model. The weekly dashboard shows delivered and allocated units for each source in the current filter selection. Weekly exports retain the recorded names.
 
 ## Maximized tables and allocation dates
 
@@ -136,7 +136,7 @@ The monitoring grid follows the supplied distribution layout from Model through 
 
 For an empty system only, choose Load existing distribution sheet. This imports the active worksheet directly into saved records, including existing actual transfers and STS details. A name such as DISTRIBUTION 01-05 TO 10 2026 sets the starting Monday. A sheet with an unrecognized date label defaults to the active week. Review the file before confirming. The example workbook is not preloaded.
 
-For ongoing weeks use Update allocations and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, select Keep separate to append distinct requests. Import only incremental lines. Record actual delivery fields separately after setup. Enter source and allocation date in the planning worksheet. You can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
+For ongoing weeks use Allocation Worksheet and Import Allocation. The original planning format and the sample distribution layout are accepted. For distribution files, select Keep separate to append distinct requests. Import only incremental lines. Record actual delivery fields separately after setup. Enter source and allocation date in the planning worksheet. You can enter actual transfer quantities, STS references, delivery dates, branch comments and notes. Delivery status follows units transferred.
 
 Download weekly sheets exports all archived weeks and the saved active week in one Excel file. Close each week manually. Only pending quantities roll forward, with original source and allocation date. STS and delivery dates remain with the closed week. The new sheet has the same columns. Download draft provides the simpler planning report.
 

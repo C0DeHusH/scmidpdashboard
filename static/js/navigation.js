@@ -11,8 +11,8 @@
  }
  const allocation=document.querySelector('.mainTab[data-tab=allocation]');
  if(allocation){
-  add('Find a delivery',()=>{allocation.click();by('weekSearch').focus();by('weekSearch').scrollIntoView({block:'center'})},'allocation branch model STS search');
-  add('Allocation history',()=>{allocation.click();by('weekSelect').focus();by('weekSelect').scrollIntoView({block:'center'})},'archive period');
+  add('Find a delivery',()=>{allocation.click();by('currentShortcut').click();by('weekSearch').focus();by('weekSearch').scrollIntoView({block:'center'})},'allocation branch model STS search');
+  add('Allocation history',()=>{allocation.click();by('currentShortcut').click();by('weekSelect').focus();by('weekSelect').scrollIntoView({block:'center'})},'archive period');
  }
  const account=document.querySelector('#scmSidebar a[href="/accounts"]');
  if(account){
@@ -47,21 +47,17 @@
   }
  });
  if(!allocation)return;
- const nav=by('weekNav'),links=[...nav.querySelectorAll('[data-section]')];
- const scrollTarget=b=>by(b.dataset.section);
- function mark(b){
-  links.forEach(item=>{if(item===b)item.setAttribute('aria-current','location');else item.removeAttribute('aria-current')});
+ const current=by('currentShortcut'),plan=by('planShortcut'),tab=by('allocationTab');
+ function select(showPlan){
+   tab.classList.toggle('show-plan',showPlan);
+   current.toggleAttribute('aria-current',!showPlan);
+   if(plan)plan.toggleAttribute('aria-current',showPlan);
+   (showPlan?plan:current).setAttribute('aria-current','page');
  }
- for(const b of links)b.onclick=()=>{
-   mark(b);scrollTarget(b).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
- };
- let waiting=false;
- window.addEventListener('scroll',()=>{
-  if(waiting||!nav.offsetWidth)return;
-  waiting=true;requestAnimationFrame(()=>{
-   const threshold=nav.getBoundingClientRect().bottom+30;
-   const reached=links.filter(b=>!b.hidden&&scrollTarget(b).getBoundingClientRect().top<=threshold);
-   mark(reached.at(-1)||links[0]);waiting=false;
-  });
- },{passive:true});
+ function switchView(planView){
+   select(planView);
+   if(tab.getBoundingClientRect().top<0)tab.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ current.onclick=()=>switchView(false);
+ if(plan)plan.onclick=()=>switchView(true);
 })();

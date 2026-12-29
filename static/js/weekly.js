@@ -45,6 +45,8 @@
   const editable=!window.scmGuest&&!archive,planner=editable&&!window.scmWarehouse,rows=filtered();
   cards(rows);
   if(el('planShortcut'))el('planShortcut').hidden=!planner;
+  if(!planner&&el('allocationTab').classList.contains('show-plan'))el('currentShortcut').click();
+  el('currentShortcut').textContent=archive?'Allocation History':'Current Allocations';
   page=Math.max(0,Math.min(page,Math.ceil(rows.length/pageSize)-1));
   const start=page*pageSize;
   el('weekPager').hidden=rows.length<=pageSize;
@@ -67,9 +69,9 @@
    `<div class="source-progress"><div><b>${esc(name)}</b><span>${format(done)} of ${format(qty)} delivered</span></div><progress max="${qty}" value="${done}" aria-label="${esc(name)} delivery progress"></progress></div>`).join('');
 
   el('weekTitle').textContent=(archive?'Allocation History · ':'Current Allocations · ')+range(view.week_start);
-  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':window.scmWarehouse?(window.scmRole==='staff'?'Staff':'Warehouse')+' · Enter cumulative delivered quantity, STS No. and delivery date. Save to update status.':'Save delivery updates before closing the week.';
+  el('weekHelp').textContent=window.scmGuest?'Guest access · Read only':archive?'Read-only record closed on '+new Date(view.closed_at).toLocaleString()+'.':window.scmWarehouse?(window.scmRole==='staff'?'Staff':'Warehouse')+' · Enter cumulative delivered quantity, STS No. and delivery date. Save to update status.':'Track deliveries and outstanding units by branch and warehouse.';
   el('weekInitial').hidden=!planner||active.rows.length>0||active.history.length>0;
-  el('weekDelivery').hidden=!editable;el('weekClose').hidden=!planner;el('weekPlan').hidden=!planner;
+  el('weekDelivery').hidden=!editable;el('weekClose').hidden=!planner;el('weeklyPanel').classList.toggle('readonly-week',!planner);
   el('allocationPlanner').hidden=!planner;
   el('weekDelivery').disabled=!changes.size||busy;
   el('weekClose').disabled=busy||draft||changes.size>0||(!active.locked&&!active.rows.length);
@@ -78,17 +80,17 @@
    const history=(r.updates||[]).slice().reverse().map(x=>'<p>'+esc(new Date(x.at).toLocaleString())+' · '+esc(x.user||'Warehouse')+' · '+x.previous+' → '+x.delivered+' '+esc(x.note)+'</p>').join('');
    const field=(k,label,kind='text')=>editable&&(!window.scmWarehouse||k!=='branch_comment')?`<input type="${kind}" data-field="${k}" aria-label="${label}" maxlength="${k==='sts'?200:500}" value="${esc(v[k])}">`:esc(r[k]||'—');
    const delta=r.delivery_date&&r.allocation_date?(Date.parse(r.delivery_date)-Date.parse(r.allocation_date))/86400000:null;
-   return `<tr data-priority="${!!r.priority}" data-key="${esc(r.key)}"><td>${r.priority?'<mark class="rushFlag">★ Priority Allocation</mark> ':''}<strong>${esc(r.model)}</strong>${planner?'<button type="button" class="edit-week-line">Update</button>':''}${r.carried?'<small>'+esc(r.carried)+' carried</small>':''}</td><td>${esc(r.brand||'—')}</td>
-   <td>${esc(r.class||'—')}</td><td>${esc(r.inventory??'—')}</td><td>${esc(r.doi??'—')}</td><td>${esc(r.stock_status||'—')}</td><td>${r.quantity}</td>
+   return `<tr data-priority="${!!r.priority}" data-key="${esc(r.key)}"><td>${r.priority?'<mark class="rushFlag">★ Priority Allocation</mark> ':''}<strong>${esc(r.model)}</strong>${r.carried?'<small>'+esc(r.carried)+' carried</small>':''}</td><td><strong>${esc(r.branch)}</strong></td>
+   <td>${esc(r.area||'—')}</td><td>${r.quantity}</td>
    <td>${editable?'<input aria-label="Actual transfer '+esc(r.branch+' '+r.model)+'" type="number" min="0" step="1" max="'+r.quantity+'" value="'+esc(v.delivered)+'">':r.delivered}</td>
-   <td>${r.pending}</td><td><span class="warehouse-tag" data-location="${esc(r.source)}">${esc(r.source||'Unassigned')}</span></td><td>${esc(r.branch)}</td><td>${esc(r.area||'—')}</td><td>${esc(r.remarks)}</td>
+   <td>${r.pending}</td><td>${esc(r.inventory??'—')}</td><td>${esc(r.doi??'—')}</td><td>${esc(r.stock_status||'—')}</td><td><span class="warehouse-tag" data-location="${esc(r.source)}">${esc(r.source||'Unassigned')}</span></td><td>${esc(r.brand||'—')}</td><td>${esc(r.class||'—')}</td><td>${esc(r.remarks)}</td>
    <td>${field('sts','STS No.')}</td><td>${esc(r.allocation_date||'—')}</td><td>${field('delivery_date','Delivery date','date')}</td>
    <td>${delta===null?'—':delta<0?'Check dates':delta}</td><td><span class="week-status ${r.status}">${r.status}</span></td>
-   <td>${field('branch_comment','Branch comment')}</td><td>${field('delivery_note','Delivery note')}${history?'<details><summary>Update history</summary>'+history+'</details>':''}</td></tr>`
-  }).join('')||'<tr><td colspan="20">No saved lines match this view.</td></tr>';
+   <td>${field('branch_comment','Branch comment')}</td><td>${field('delivery_note','Delivery note')}${history?'<details><summary>Update history</summary>'+history+'</details>':''}</td>${planner?'<td class="weekly-actions"><button type="button" class="edit-week-line">Update</button></td>':''}</tr>`
+  }).join('')||'<tr><td colspan="21">No saved lines match this view.</td></tr>';
   const labels=Array.from(el('weekBody').closest('table').tHead.rows[0].cells,c=>c.textContent);
   for(const tr of el('weekBody').rows)Array.from(tr.cells).forEach((cell,i)=>cell.dataset.label=labels[i]);
-  info(archive?rows.length+' archived lines in view':changes.size?changes.size+' unsaved delivery updates. Totals show the last saved quantities.':draft?'Unsaved plan changes. Save below before closing the week.':rows.length+' saved lines in view');
+  info(archive?rows.length+' archived lines in view':changes.size?changes.size+' unsaved delivery updates. Totals show the last saved quantities.':draft?'Unsaved plan changes. Save the worksheet before closing the week.':rows.length+' saved lines in view');
  }
  function show(data,isArchive){
   view=data;archive=isArchive;
@@ -133,7 +135,7 @@
  el('weekRefresh').onclick=()=>{
   window.AllocationWorkspace.load(true);
  };
- el('weekPlan').onclick=()=>el('allocationPlanner').scrollIntoView({behavior:'smooth'});
+
  el('weekBody').onclick=e=>{
   if(!archive&&!busy&&e.target.closest('.edit-week-line'))
     window.AllocationWorkspace.editLine(e.target.closest('tr').dataset.key);
@@ -159,7 +161,7 @@
     let tr=[...el('weekBody').rows].find(x=>x.dataset.key===c.key);
     if(!tr){
       for(const id of ['weekArea','weekBranch','weekStatus','weekSource','weekSearch'])el(id).value='';
-      branchChoices();page=Math.floor(active.rows.findIndex(r=>r.key===c.key)/pageSize);render();
+      branchChoices();page=Math.floor(filtered().findIndex(r=>r.key===c.key)/pageSize);render();
       tr=[...el('weekBody').rows].find(x=>x.dataset.key===c.key);
     }
     const field=tr.querySelector('[data-field='+missing+']');
